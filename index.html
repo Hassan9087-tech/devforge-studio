@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevForge AI — Software Architecture & Career Studio</title>
+<meta name="description" content="DevForge AI designs system blueprints, audits resumes for ATS, and runs mock technical interviews. Built by Hassan Shahzada. Powered by Grok.">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f4f5'/%3E%3Cpath d='M9 8.5h8.2a5.2 5.2 0 0 1 0 10.4H13.2V23.5' fill='none' stroke='%2309090b' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #09090b;
+  --surface: #111113;
+  --elevated: #18181b;
+  --inset: #0c0c0e;
+  --fg: #f4f4f5;
+  --muted: #a1a1aa;
+  --subtle: #71717a;
+  --border: #2a2a2e;
+  --border-strong: #3f3f46;
+  --accent: #e4e4e7;
+  --accent-fg: #09090b;
+  --ok: #86efac;
+  --warn: #fcd34d;
+  --bad: #fca5a5;
+  --sans: "IBM Plex Sans", "Liberation Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r-md: 0.5rem;
+  --r-xl: 1.5rem;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--fg); color: var(--accent-fg); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button { font: inherit; color: inherit; background: none; border: 0; }
+button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+button:disabled { opacity: 0.4; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active { transform: scale(0.98); }
+  .motion-drawer { transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .motion-rise { animation: rise 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .motion-bar { transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.app { display: flex; height: 100dvh; overflow: hidden; background: var(--bg); }
+.backdrop {
+  position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 80%, transparent); border: 0;
+}
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 30; display: flex; width: 15rem; flex-direction: column;
+  border-right: 1px solid var(--border); background: var(--surface); transform: translateX(-100%);
+}
+.sidebar.open { transform: none; }
+.sidebar:not(.open) { pointer-events: none; }
+.brand { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 1rem; }
+.brand-lockup { display: flex; align-items: center; gap: 0.75rem; }
+.brand-name { margin: 0; font-size: 0.875rem; font-weight: 500; line-height: 1.25; }
+.brand-sub, .credit, .foot, .kicker, .hint, .muted { color: var(--subtle); }
+.brand-sub, .foot, .kicker { font-size: 0.75rem; }
+.nav { display: flex; flex: 1; flex-direction: column; gap: 0.25rem; padding: 0 0.75rem; }
+.nav-btn, .icon-btn, .btn, .choice, .item-btn {
+  display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem;
+  border-radius: var(--r-md); padding: 0 1rem; font-size: 0.875rem; font-weight: 500;
+}
+.nav-btn { width: 100%; justify-content: flex-start; padding: 0 0.75rem; color: var(--muted); text-align: left; }
+.nav-btn svg { flex: none; }
+.nav-btn span.label { flex: 1; }
+.nav-btn.active, .nav-btn:hover { background: var(--elevated); color: var(--fg); }
+.count { font-family: var(--mono); font-size: 0.75rem; color: var(--subtle); }
+.foot { padding: 1rem; }
+.icon-btn { min-width: 2.75rem; padding: 0; color: var(--muted); }
+.main-col { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+  border-bottom: 1px solid var(--border); padding: 0.75rem 1rem;
+}
+.titles { min-width: 0; flex: 1; }
+.titles h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 500; letter-spacing: -0.02em; }
+.credit { margin: 0; font-size: 0.75rem; }
+.content { min-height: 0; min-width: 0; flex: 1; overflow: auto; padding: 1rem; }
+.wrap { display: flex; width: 100%; max-width: 64rem; margin: 0 auto; flex-direction: column; gap: 1rem; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.grid-2 { display: grid; gap: 1rem; }
+.card, .panel { min-width: 0; border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--surface); padding: 1rem; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.kicker { margin: 0; font-family: var(--mono); }
+h2 { margin: 0; font-size: 1.125rem; font-weight: 500; letter-spacing: -0.02em; }
+h3 { margin: 0; font-family: var(--mono); font-size: 0.875rem; font-weight: 500; }
+p { margin: 0; }
+.lead { margin-top: 0.25rem; color: var(--muted); font-size: 0.875rem; }
+label { display: block; font-size: 0.875rem; font-weight: 500; }
+textarea {
+  width: 100%; margin-top: 0.75rem; min-height: 6rem; resize: vertical;
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--inset);
+  color: var(--fg); padding: 0.75rem; font: inherit; font-size: 0.875rem;
+}
+textarea.tall { min-height: 12rem; }
+textarea::placeholder { color: var(--subtle); }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.btn { border: 1px solid transparent; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); }
+.btn.primary:hover { background: var(--fg); }
+.btn.secondary { border-color: var(--border); background: var(--elevated); }
+.btn.secondary:hover { border-color: var(--border-strong); }
+.btn.ghost { color: var(--muted); }
+.btn.ghost:hover { background: var(--elevated); color: var(--fg); }
+.btn.danger { border: 1px solid var(--border); color: var(--bad); }
+.btn.full { width: 100%; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; max-width: 24rem; margin-top: 0.5rem; }
+.choice {
+  border: 1px solid var(--border); color: var(--muted); background: transparent; text-align: left; justify-content: flex-start;
+}
+.choice[aria-pressed="true"] { border-color: var(--fg); background: var(--elevated); color: var(--fg); }
+.roles { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.field-label { margin-top: 1rem; }
+.hint { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); }
+.error { margin-top: 0.75rem; color: var(--bad); font-size: 0.875rem; }
+.tiles, .stack-list, .flow-nodes, .endpoints, .bullets, .history, .scores { display: flex; flex-direction: column; gap: 0.5rem; }
+.tile, .node, .endpoint, .bullet, .hist, .score-row, .q-row {
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--elevated); padding: 0.75rem;
+}
+.tile p, .node p, .purpose, .desc, .original { margin-top: 0.25rem; color: var(--muted); font-size: 0.875rem; }
+.stage-label { margin: 0 0 0.5rem; font-size: 0.75rem; color: var(--subtle); }
+.flow { display: flex; flex-direction: column; gap: 0.75rem; }
+.arrow { display: flex; align-items: center; justify-content: center; color: var(--subtle); }
+.arrow .right { display: none; }
+.sql {
+  margin-top: 0.5rem; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--inset); padding: 0.75rem; font-family: var(--mono); font-size: 0.75rem; line-height: 1.6; color: var(--fg);
+}
+.endpoint { display: flex; flex-direction: column; gap: 0.25rem; background: transparent; }
+.method { width: 4rem; flex: none; font-family: var(--mono); font-size: 0.75rem; color: var(--subtle); }
+.method.DELETE { color: var(--bad); }
+.method.POST, .method.PATCH { color: var(--fg); }
+.path { font-family: var(--mono); font-size: 0.875rem; overflow-wrap: anywhere; }
+.score-line { display: flex; align-items: flex-end; gap: 0.75rem; margin-top: 1rem; }
+.score { margin: 0; font-family: var(--mono); font-size: 2.25rem; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.score span, .denom { margin-bottom: 0.25rem; color: var(--subtle); font-size: 0.875rem; }
+.tone-Strong { color: var(--ok); }
+.tone-Developing { color: var(--warn); }
+.tone-At { color: var(--bad); }
+.bar { margin-top: 1rem; height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--inset); }
+.bar > div { height: 100%; background: var(--fg); }
+.breakdown { display: grid; gap: 0.5rem; margin-top: 1rem; }
+.score-row, .q-row { flex-direction: row; align-items: baseline; justify-content: space-between; background: transparent; }
+.score-row span:last-child, .q-row span:last-child { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.chip { border: 1px solid var(--border); border-radius: 999px; padding: 0.25rem 0.75rem; font-size: 0.75rem; }
+.chip.on { background: var(--elevated); color: var(--fg); }
+.chip.off { color: var(--muted); }
+.split { display: grid; gap: 1rem; margin-top: 1rem; }
+.compare { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.compare > div, .model, .yours { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--inset); padding: 0.75rem; }
+.pre { white-space: pre-wrap; margin-top: 0.5rem; font-size: 0.875rem; }
+.yours .pre { color: var(--fg); }
+.model .pre, .subtle { color: var(--muted); }
+.hist { background: transparent; padding: 0; }
+.hist.on { border-color: var(--fg); background: var(--elevated); }
+.item-btn { width: 100%; align-items: flex-start; flex-direction: column; justify-content: center; padding: 0.75rem; gap: 0.25rem; }
+.item-btn strong { font-weight: 500; }
+.hist-actions { display: flex; justify-content: flex-end; padding: 0 0.5rem 0.5rem; }
+.workspace { display: grid; gap: 1rem; }
+.menu-only { display: inline-flex; }
+.summary { margin-top: 0.75rem; max-width: 48rem; color: var(--muted); font-size: 0.875rem; }
+.fit { color: var(--muted); font-size: 0.875rem; }
+.product { margin-top: 0.5rem; font-size: 1.25rem; font-weight: 500; letter-spacing: -0.02em; }
+.meta { margin-top: 0.25rem; color: var(--subtle); font-size: 0.875rem; }
+.table-block { min-width: 0; }
+.table-block + .table-block { margin-top: 1rem; }
+.note { margin-top: 1rem; color: var(--subtle); font-size: 0.875rem; }
+.rewrite { margin-top: 0.5rem; font-size: 0.875rem; }
+
+@media (min-width: 640px) {
+  .roles { grid-template-columns: repeat(3, 1fr); }
+  .breakdown { grid-template-columns: 1fr 1fr; }
+  .endpoint { flex-direction: row; gap: 1rem; }
+  .btn.full { width: auto; }
+  .split { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 768px) {
+  .sidebar, .sidebar:not(.open) { position: static; transform: none; pointer-events: auto; height: 100dvh; }
+  .menu-only, .backdrop { display: none; }
+  .content { padding: 1.5rem; }
+}
+@media (min-width: 1024px) {
+  .grid-2 { grid-template-columns: 1.4fr 1fr; }
+  .flow { flex-direction: row; align-items: stretch; }
+  .flow .stage { min-width: 0; flex: 1; }
+  .arrow .down { display: none; }
+  .arrow .right { display: block; }
+  .compare { grid-template-columns: 1fr 1fr; }
+  .workspace { grid-template-columns: 17.5rem minmax(0, 1fr); }
+  .stack-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){var e=[`Food Delivery App`,`University LMS`,`Clinic Booking`];function t(e){let t=e.replace(/^\n/,``).replace(/\n\s*$/,``).split(`
+`),n=t.filter(e=>e.trim().length>0).map(e=>e.match(/^ */)?.[0].length??0),r=n.length?Math.min(...n):0;return t.map(e=>e.slice(r)).join(`
+`)}function n(e){return e===`mvp`?`Modular monolith`:`Microservices`}function r(e){return/food|deliver|restaurant|courier|grocery/i.test(e)?`delivery`:/university|lms|student|course|learning|classroom/i.test(e)?`lms`:/clinic|hospital|patient|health|telemed|appointment/i.test(e)?`health`:/shop|store|e-?commerce|retail|cart|inventory/i.test(e)?`commerce`:/bank|fintech|wallet|ledger|trading|invoice|payment/i.test(e)?`fintech`:/social|chat|feed|community|messaging|forum/i.test(e)?`social`:`saas`}function i(e,t){let n=e.trim().replace(/\s+/g,` `)||`Untitled product`,i=r(n);return i===`delivery`?a(n,t):i===`lms`?o(n,t):i===`health`?s(n,t):i===`commerce`?c(n,t):i===`fintech`?l(n,t):i===`social`?u(n,t):d(n,t)}function a(e,r){let i=r===`enterprise`,a=[{name:`users`,purpose:`Customers, restaurant staff, couriers, and admins share one login.`,sql:t(`
+        CREATE TABLE users (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          email       text NOT NULL,
+          full_name   text NOT NULL,
+          phone       text,
+          role        text NOT NULL CHECK (role IN ('customer', 'restaurant', 'courier', 'admin')),
+          created_at  timestamptz NOT NULL DEFAULT now(),
+          CONSTRAINT users_email_unique UNIQUE (email)
+        );
+      `)},{name:`restaurants`,purpose:`Kitchens that can accept orders. Coordinates support nearby search.`,sql:t(`
+        CREATE TABLE restaurants (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          owner_id    uuid NOT NULL REFERENCES users (id),
+          name        text NOT NULL,
+          slug        text NOT NULL UNIQUE,
+          lat         double precision NOT NULL,
+          lng         double precision NOT NULL,
+          is_open     boolean NOT NULL DEFAULT false,
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX restaurants_geo_idx ON restaurants (lat, lng);
+      `)},{name:`menu_items`,purpose:`Sellable items. Price is integer cents so money never uses float.`,sql:t(`
+        CREATE TABLE menu_items (
+          id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          restaurant_id  uuid NOT NULL REFERENCES restaurants (id) ON DELETE CASCADE,
+          name           text NOT NULL,
+          description    text NOT NULL DEFAULT '',
+          price_cents    integer NOT NULL CHECK (price_cents >= 0),
+          available      boolean NOT NULL DEFAULT true
+        );
+
+        CREATE INDEX menu_items_restaurant_idx ON menu_items (restaurant_id);
+      `)},{name:`orders`,purpose:`The write model. Status is an explicit state machine, not a free string.`,sql:t(`
+        CREATE TABLE orders (
+          id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          customer_id      uuid NOT NULL REFERENCES users (id),
+          restaurant_id    uuid NOT NULL REFERENCES restaurants (id),
+          status           text NOT NULL CHECK (status IN (
+                             'placed', 'accepted', 'preparing', 'picked_up', 'delivered', 'cancelled'
+                           )),
+          subtotal_cents   integer NOT NULL CHECK (subtotal_cents >= 0),
+          fee_cents        integer NOT NULL DEFAULT 0,
+          idempotency_key  text NOT NULL UNIQUE,
+          placed_at        timestamptz NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX orders_customer_idx ON orders (customer_id, placed_at DESC);
+        CREATE INDEX orders_restaurant_status_idx ON orders (restaurant_id, status);
+      `)},{name:`order_items`,purpose:`Line items freeze the price at purchase time.`,sql:t(`
+        CREATE TABLE order_items (
+          id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          order_id          uuid NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+          menu_item_id      uuid NOT NULL REFERENCES menu_items (id),
+          qty               integer NOT NULL CHECK (qty > 0),
+          unit_price_cents  integer NOT NULL CHECK (unit_price_cents >= 0)
+        );
+
+        CREATE INDEX order_items_order_idx ON order_items (order_id);
+      `)},{name:`payments`,purpose:`One payment row per order. The provider reference is the Stripe id.`,sql:t(`
+        CREATE TABLE payments (
+          id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          order_id      uuid NOT NULL UNIQUE REFERENCES orders (id),
+          provider      text NOT NULL,
+          provider_ref  text NOT NULL,
+          status        text NOT NULL CHECK (status IN ('requires_action', 'succeeded', 'failed', 'refunded')),
+          amount_cents  integer NOT NULL CHECK (amount_cents >= 0),
+          created_at    timestamptz NOT NULL DEFAULT now()
+        );
+      `)}];i&&a.push({name:`courier_locations`,purpose:`Latest courier fix. History lives in Redis; this row is the durable snapshot.`,sql:t(`
+          CREATE TABLE courier_locations (
+            courier_id  uuid PRIMARY KEY REFERENCES users (id),
+            lat         double precision NOT NULL,
+            lng         double precision NOT NULL,
+            heading     double precision,
+            updated_at  timestamptz NOT NULL DEFAULT now()
+          );
+        `)},{name:`outbox`,purpose:`Transactional outbox so order events publish only after the database commit.`,sql:t(`
+          CREATE TABLE outbox (
+            id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            topic         text NOT NULL,
+            payload       jsonb NOT NULL,
+            created_at    timestamptz NOT NULL DEFAULT now(),
+            published_at  timestamptz
+          );
+
+          CREATE INDEX outbox_unpublished_idx ON outbox (id) WHERE published_at IS NULL;
+        `)});let o=[{method:`POST`,path:`/v1/auth/register`,desc:`Create a customer, restaurant, or courier account.`},{method:`GET`,path:`/v1/restaurants?lat=&lng=&radius=`,desc:`List open kitchens near a coordinate.`},{method:`GET`,path:`/v1/restaurants/:id/menu`,desc:`Menu items and current prices for one kitchen.`},{method:`POST`,path:`/v1/orders`,desc:`Place an order. Require an Idempotency-Key header.`},{method:`POST`,path:`/v1/orders/:id/payment`,desc:`Confirm the payment intent and mark the order paid.`},{method:`GET`,path:`/v1/orders/:id`,desc:`Order status for the customer who placed it.`}];return i&&o.push({method:`POST`,path:`/v1/orders/:id/accept`,desc:`Restaurant accepts and sets a prep time.`},{method:`POST`,path:`/v1/courier/location`,desc:`Courier ping. Write Redis first, snapshot the table on an interval.`},{method:`GET`,path:`/v1/dispatch/offers`,desc:`Open offers for the signed-in courier.`},{method:`POST`,path:`/v1/orders/:id/refund`,desc:`Partial or full refund through the payments service.`}),{idea:e,scale:r,domain:`On-demand marketplace`,style:n(r),fit:`Matched an on-demand marketplace because the idea mentions food, delivery, or restaurants.`,summary:i?`${e} should split the write path (place and pay) from the read path (browse, track, search). Payments stay synchronous and idempotent. Courier location is ephemeral. Notifications and search react to an order event, so a slow provider cannot block checkout.`:`${e} should ship as a modular monolith. One Node service owns catalog, orders, and payments behind module boundaries, with Postgres as the source of truth and Redis only for the hot cart. Peel dispatch out first if courier tracking starts to dominate the deploy.`,stack:i?[{layer:`Clients`,choice:`Next.js web + React Native`,why:`Customers, couriers, and kitchens do not share one UI, but they can share types.`},{layer:`Edge`,choice:`API gateway + JWT`,why:`Auth, rate limits, and routing sit in front of every service.`},{layer:`Services`,choice:`Node or Go: catalog, orders, payments, dispatch, notify`,why:`Each has its own deploy cadence. Orders must not import payments internals.`},{layer:`Bus`,choice:`Kafka or NATS + transactional outbox`,why:`order.placed fans out after commit. Consumers are idempotent.`},{layer:`Data`,choice:`PostgreSQL 16 + PostGIS, Redis`,why:`Orders are relational. Nearby search wants a geo index. Presence is a cache.`},{layer:`Search`,choice:`OpenSearch`,why:`Menu and restaurant text search should not scan the write database.`},{layer:`Ops`,choice:`Kubernetes, OpenTelemetry`,why:`You need per-service latency, not one log file, once five teams ship.`}]:[{layer:`Client`,choice:`Next.js (React)`,why:`One web app for customers now. A courier client can wait until orders exist.`},{layer:`API`,choice:`Node.js modular monolith`,why:`Catalog, orders, and payments are modules in one process with a shared transaction.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Orders, money, and menus are relational and need constraints.`},{layer:`Cache`,choice:`Redis`,why:`Cart contents and a short restaurant-open flag. Not the order of record.`},{layer:`Payments`,choice:`Stripe PaymentIntents`,why:`Do not store card numbers. Keep the provider reference on the payment row.`},{layer:`Maps`,choice:`Mapbox or Google Directions`,why:`Quote a delivery fee from distance. Cache the quote with the order.`},{layer:`Files`,choice:`S3-compatible storage`,why:`Menu photos are objects, not bytea columns.`}],flow:i?[{label:`Clients`,nodes:[{name:`Customer app`,note:`Browse, cart, pay, track`},{name:`Restaurant console`,note:`Accept and prep time`},{name:`Courier app`,note:`Offers and live location`}]},{label:`Edge`,nodes:[{name:`API gateway`,note:`Auth, rate limit, route`},{name:`Read BFF`,note:`Aggregate menu + ETA`}]},{label:`Services`,nodes:[{name:`Catalog`,note:`Menus, hours, search`},{name:`Orders`,note:`State machine, idempotency`},{name:`Payments`,note:`Charge and refund`},{name:`Dispatch`,note:`Assign courier, ETA`},{name:`Notify`,note:`Push and SMS, async`}]},{label:`Data`,nodes:[{name:`Postgres + PostGIS`,note:`System of record`},{name:`Redis`,note:`Cart and presence`},{name:`Event log`,note:`Outbox to consumers`}]}]:[{label:`Clients`,nodes:[{name:`Customer web`,note:`Menu, cart, checkout`},{name:`Restaurant web`,note:`Orders and availability`}]},{label:`Edge`,nodes:[{name:`HTTPS API`,note:`One Node deployment`}]},{label:`Modules`,nodes:[{name:`Catalog`,note:`Restaurants and menus`},{name:`Orders`,note:`Place, status, totals`},{name:`Payments`,note:`Stripe, idempotent`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Orders and money`},{name:`Redis`,note:`Hot cart only`}]}],tables:a,endpoints:o}}function o(e,r){let i=r===`enterprise`,a=[{name:`users`,purpose:`Students, instructors, and admins. Email is the login.`,sql:t(`
+        CREATE TABLE users (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          email       text NOT NULL UNIQUE,
+          full_name   text NOT NULL,
+          role        text NOT NULL CHECK (role IN ('student', 'instructor', 'admin')),
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`courses`,purpose:`A course offering for one term, owned by an instructor.`,sql:t(`
+        CREATE TABLE courses (
+          id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          code           text NOT NULL,
+          title          text NOT NULL,
+          term           text NOT NULL,
+          instructor_id  uuid NOT NULL REFERENCES users (id),
+          published      boolean NOT NULL DEFAULT false,
+          UNIQUE (code, term)
+        );
+      `)},{name:`enrollments`,purpose:`Who is in the course. The pair is the key so nobody enrolls twice.`,sql:t(`
+        CREATE TABLE enrollments (
+          user_id      uuid NOT NULL REFERENCES users (id),
+          course_id    uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+          enrolled_at  timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (user_id, course_id)
+        );
+      `)},{name:`assignments`,purpose:`Graded work inside a course, ordered for the syllabus.`,sql:t(`
+        CREATE TABLE assignments (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          course_id   uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+          title       text NOT NULL,
+          due_at      timestamptz,
+          points      integer NOT NULL CHECK (points > 0),
+          position    integer NOT NULL
+        );
+
+        CREATE INDEX assignments_course_idx ON assignments (course_id, position);
+      `)},{name:`submissions`,purpose:`One current submission per student per assignment. Grade is nullable until marked.`,sql:t(`
+        CREATE TABLE submissions (
+          id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          assignment_id uuid NOT NULL REFERENCES assignments (id) ON DELETE CASCADE,
+          student_id    uuid NOT NULL REFERENCES users (id),
+          body          text NOT NULL,
+          submitted_at  timestamptz NOT NULL DEFAULT now(),
+          grade_points  integer CHECK (grade_points >= 0),
+          feedback      text,
+          UNIQUE (assignment_id, student_id)
+        );
+      `)}];i&&a.push({name:`grade_audit`,purpose:`Append-only history so a changed grade can be explained later.`,sql:t(`
+        CREATE TABLE grade_audit (
+          id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          submission_id   uuid NOT NULL REFERENCES submissions (id),
+          grader_id       uuid NOT NULL REFERENCES users (id),
+          previous_points integer,
+          new_points      integer,
+          note            text,
+          created_at      timestamptz NOT NULL DEFAULT now()
+        );
+      `)});let o=[{method:`POST`,path:`/v1/auth/register`,desc:`Create a student or instructor.`},{method:`GET`,path:`/v1/courses?term=`,desc:`Published courses for a term.`},{method:`POST`,path:`/v1/courses`,desc:`Instructor creates a course shell.`},{method:`POST`,path:`/v1/courses/:id/enroll`,desc:`Enroll the signed-in student if the course is published.`},{method:`GET`,path:`/v1/courses/:id/assignments`,desc:`Syllabus for an enrolled student or the instructor.`},{method:`POST`,path:`/v1/assignments/:id/submissions`,desc:`Upsert the student's submission before the due date.`},{method:`PATCH`,path:`/v1/submissions/:id/grade`,desc:`Instructor records points and feedback.`}];return i&&o.push({method:`GET`,path:`/v1/gradebook/courses/:id`,desc:`Roster with current grades. Read model, not the write tables.`},{method:`POST`,path:`/v1/media/uploads`,desc:`Signed URL for lecture video or a PDF.`},{method:`GET`,path:`/v1/admin/audit`,desc:`Grade changes for compliance review.`}),{idea:e,scale:r,domain:`Learning platform`,style:n(r),fit:`Matched a learning platform because the idea mentions a university, course, or LMS.`,summary:i?`${e} should keep enrollment and grading as the system of record in Postgres, and treat the gradebook as a read model. Media uploads go to object storage via signed URLs. Grade changes are append-only so an academic appeal has a trail. SSO sits at the edge; the services trust a stable user id.`:`${e} fits a modular monolith: courses, enrollment, and submissions in one service so a grade update is a single transaction. Publish a course only when it has at least one assignment. Leave video hosting and a separate gradebook service until the roster is real.`,stack:i?[{layer:`Clients`,choice:`Next.js for students and instructors`,why:`Two roles, one design system, route-level access checks.`},{layer:`Identity`,choice:`OIDC or SAML SSO`,why:`Universities already have an IdP. Do not invent a second password.`},{layer:`Services`,choice:`Catalog, roster, assessments, media`,why:`Roster changes daily. Media is a different scaling problem.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Enrollments and grades need constraints and transactions.`},{layer:`Files`,choice:`Object storage + signed URLs`,why:`Lectures do not belong in the database.`},{layer:`Ops`,choice:`Kubernetes, structured audit logs`,why:`Grade changes must be traceable per request id.`}]:[{layer:`Client`,choice:`Next.js`,why:`Server-render course pages. Keep the student and instructor views in one app.`},{layer:`API`,choice:`Node.js modular monolith`,why:`Enrollment and a submission share a transaction at this size.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Rosters are relations. Unique (course, term) prevents duplicate offerings.`},{layer:`Files`,choice:`S3-compatible storage`,why:`PDFs and images, referenced by URL from assignments.`},{layer:`Auth`,choice:`Email + session cookie`,why:`HttpOnly session is enough until the university mandates SSO.`}],flow:i?[{label:`Clients`,nodes:[{name:`Student app`,note:`Learn and submit`},{name:`Instructor app`,note:`Author and grade`},{name:`Admin`,note:`Terms and roles`}]},{label:`Edge`,nodes:[{name:`Gateway`,note:`Route by role`},{name:`SSO`,note:`SAML or OIDC`}]},{label:`Services`,nodes:[{name:`Catalog`,note:`Courses and syllabus`},{name:`Roster`,note:`Enrollment`},{name:`Assessments`,note:`Submit and grade`},{name:`Media`,note:`Signed uploads`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Grades of record`},{name:`Object storage`,note:`Lectures and files`}]}]:[{label:`Clients`,nodes:[{name:`Student web`,note:`Courses and submissions`},{name:`Instructor web`,note:`Author and grade`}]},{label:`Edge`,nodes:[{name:`HTTPS API`,note:`Session cookie`}]},{label:`Modules`,nodes:[{name:`Catalog`,note:`Courses, assignments`},{name:`Roster`,note:`Enrollments`},{name:`Grading`,note:`Submissions, points`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`System of record`},{name:`Object storage`,note:`Attachments`}]}],tables:a,endpoints:o}}function s(e,r){let i=r===`enterprise`,a=/clinic|book|appointment/i.test(e),o=[{name:`patients`,purpose:`The person receiving care. Contact data is separate from the clinical note.`,sql:t(`
+        CREATE TABLE patients (
+          id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          full_name    text NOT NULL,
+          birth_date   date NOT NULL,
+          email        text,
+          phone        text,
+          created_at   timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`providers`,purpose:`Clinicians who can be booked. Specialty is a filter, not a free-for-all join.`,sql:t(`
+        CREATE TABLE providers (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          full_name   text NOT NULL,
+          specialty   text NOT NULL,
+          email       text NOT NULL UNIQUE
+        );
+      `)},{name:`appointments`,purpose:`A booking. The exclusion constraint in the comment is the real double-book guard.`,sql:t(`
+        CREATE TABLE appointments (
+          id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          patient_id   uuid NOT NULL REFERENCES patients (id),
+          provider_id  uuid NOT NULL REFERENCES providers (id),
+          starts_at    timestamptz NOT NULL,
+          ends_at      timestamptz NOT NULL,
+          status       text NOT NULL CHECK (status IN ('booked', 'checked_in', 'completed', 'cancelled')),
+          CHECK (ends_at > starts_at)
+        );
+
+        CREATE INDEX appointments_provider_idx ON appointments (provider_id, starts_at);
+        -- Add a btree_gist exclusion constraint so one provider cannot overlap.
+      `)},{name:`encounters`,purpose:`The clinical note for a visit. Append corrections; do not silently overwrite.`,sql:t(`
+        CREATE TABLE encounters (
+          id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          appointment_id  uuid NOT NULL UNIQUE REFERENCES appointments (id),
+          note            text NOT NULL,
+          recorded_by     uuid NOT NULL REFERENCES providers (id),
+          recorded_at     timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`prescriptions`,purpose:`Medication written during an encounter.`,sql:t(`
+        CREATE TABLE prescriptions (
+          id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          encounter_id  uuid NOT NULL REFERENCES encounters (id),
+          drug_name     text NOT NULL,
+          dose          text NOT NULL,
+          directions    text NOT NULL
+        );
+      `)}];i&&o.push({name:`consents`,purpose:`Who may see a chart. Access checks read this table, not a boolean on the patient.`,sql:t(`
+        CREATE TABLE consents (
+          id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          patient_id   uuid NOT NULL REFERENCES patients (id),
+          grantee      text NOT NULL,
+          scope        text NOT NULL,
+          granted_at   timestamptz NOT NULL DEFAULT now(),
+          revoked_at   timestamptz
+        );
+
+        CREATE INDEX consents_patient_idx ON consents (patient_id);
+      `)});let s=[{method:`POST`,path:`/v1/patients`,desc:`Register a patient. Do not require a portal login to book.`},{method:`GET`,path:`/v1/providers?specialty=`,desc:`Clinicians available for a specialty.`},{method:`POST`,path:`/v1/appointments`,desc:`Book a slot. Reject overlaps for that provider.`},{method:`PATCH`,path:`/v1/appointments/:id`,desc:`Cancel or check in.`},{method:`POST`,path:`/v1/encounters`,desc:`Write the visit note once the appointment is checked in.`},{method:`POST`,path:`/v1/prescriptions`,desc:`Attach a medication to an encounter.`}];return i&&s.push({method:`POST`,path:`/v1/consents`,desc:`Grant or record a scope of access.`},{method:`GET`,path:`/v1/patients/:id/timeline`,desc:`Appointments, notes, and prescriptions in order.`}),{idea:e,scale:r,domain:a?`Clinic scheduling`:`Clinical records`,style:n(r),fit:a?`Matched clinic scheduling because the idea mentions a clinic, booking, or appointment.`:`Matched clinical records because the idea mentions health, patients, or a hospital.`,summary:i?`${e} should treat the appointment as a scheduling fact and the encounter as the clinical record. Overlaps are a database constraint, not a UI check. Consent is its own table so a timeline endpoint can refuse a chart the caller may not see. Do not put notes in the booking row.`:`${e} can live in one service: patients, providers, appointments, and the visit note. Guard double-booking in Postgres. Keep the note out of the appointment row so a cancellation does not delete clinical history. Add consent and audit when more than one clinic shares the database.`,stack:i?[{layer:`Clients`,choice:`Next.js staff console + patient portal`,why:`Staff and patients see different fields from the same records.`},{layer:`Edge`,choice:`Gateway with service auth`,why:`Every chart read should carry who asked and why.`},{layer:`Services`,choice:`Scheduling, chart, prescriptions`,why:`Scheduling traffic should not lock the note tables.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Constraints stop double-booking. Notes stay transactional.`},{layer:`Audit`,choice:`Append-only access log`,why:`You will be asked who opened a chart.`}]:[{layer:`Client`,choice:`Next.js`,why:`Desk staff book visits. A patient link can be a later route.`},{layer:`API`,choice:`Node.js modular monolith`,why:`Booking and the visit note share one database at this size.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Overlapping appointments are a constraint problem.`},{layer:`Auth`,choice:`Staff session cookie`,why:`HttpOnly cookie, short idle timeout, no tokens in localStorage.`}],flow:i?[{label:`Clients`,nodes:[{name:`Patient portal`,note:`Book and view`},{name:`Staff console`,note:`Schedule and chart`}]},{label:`Edge`,nodes:[{name:`API gateway`,note:`Identity on every call`}]},{label:`Services`,nodes:[{name:`Scheduling`,note:`Slots and overlaps`},{name:`Chart`,note:`Encounters`},{name:`Meds`,note:`Prescriptions`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Record and consent`}]}]:[{label:`Clients`,nodes:[{name:`Staff web`,note:`Book and chart`}]},{label:`Edge`,nodes:[{name:`HTTPS API`,note:`Staff session`}]},{label:`Modules`,nodes:[{name:`Scheduling`,note:`Patients, providers, slots`},{name:`Chart`,note:`Encounter and meds`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`System of record`}]}],tables:o,endpoints:s}}function c(e,r){let i=r===`enterprise`,a=[{name:`products`,purpose:`Catalog. Price is the current shelf price; orders copy it onto the line.`,sql:t(`
+        CREATE TABLE products (
+          id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          sku          text NOT NULL UNIQUE,
+          name         text NOT NULL,
+          price_cents  integer NOT NULL CHECK (price_cents >= 0),
+          active       boolean NOT NULL DEFAULT true
+        );
+      `)},{name:`carts`,purpose:`A cart is anonymous until checkout attaches a customer.`,sql:t(`
+        CREATE TABLE carts (
+          id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          customer_id  uuid,
+          updated_at   timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`cart_items`,purpose:`Quantity in a cart. Not a reservation of stock.`,sql:t(`
+        CREATE TABLE cart_items (
+          cart_id     uuid NOT NULL REFERENCES carts (id) ON DELETE CASCADE,
+          product_id  uuid NOT NULL REFERENCES products (id),
+          qty         integer NOT NULL CHECK (qty > 0),
+          PRIMARY KEY (cart_id, product_id)
+        );
+      `)},{name:`orders`,purpose:`Immutable checkout result. Status tracks fulfillment, not the cart.`,sql:t(`
+        CREATE TABLE orders (
+          id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          customer_id     uuid,
+          status          text NOT NULL CHECK (status IN ('paid', 'packed', 'shipped', 'cancelled')),
+          total_cents     integer NOT NULL CHECK (total_cents >= 0),
+          placed_at       timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`order_items`,purpose:`Frozen sku, name, and price.`,sql:t(`
+        CREATE TABLE order_items (
+          id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          order_id          uuid NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+          product_id        uuid NOT NULL REFERENCES products (id),
+          qty               integer NOT NULL CHECK (qty > 0),
+          unit_price_cents  integer NOT NULL
+        );
+      `)}];i&&a.push({name:`inventory_reservations`,purpose:`Hold stock between checkout start and payment, with an expiry.`,sql:t(`
+        CREATE TABLE inventory_reservations (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          product_id  uuid NOT NULL REFERENCES products (id),
+          order_id    uuid REFERENCES orders (id),
+          qty         integer NOT NULL CHECK (qty > 0),
+          expires_at  timestamptz NOT NULL,
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX inventory_product_idx ON inventory_reservations (product_id);
+      `)});let o=[{method:`GET`,path:`/v1/products`,desc:`Active catalog. Paginate. Do not return drafts.`},{method:`GET`,path:`/v1/products/:id`,desc:`One product with current price.`},{method:`POST`,path:`/v1/carts`,desc:`Create a cart. Returns the cart id to the browser.`},{method:`POST`,path:`/v1/carts/:id/items`,desc:`Add or replace a line quantity.`},{method:`POST`,path:`/v1/carts/:id/checkout`,desc:`Price the cart, take payment, write the order.`},{method:`GET`,path:`/v1/orders/:id`,desc:`Fulfillment status for the buyer.`}];return i&&o.push({method:`POST`,path:`/v1/inventory/reservations`,desc:`Hold stock for a few minutes during payment.`},{method:`POST`,path:`/v1/orders/:id/returns`,desc:`Open a return against shipped lines.`}),{idea:e,scale:r,domain:`Commerce`,style:n(r),fit:`Matched commerce because the idea mentions a shop, cart, store, or inventory.`,summary:i?`${e} should freeze price onto the order line at checkout and reserve stock only while payment is in flight. The catalog read path can be cached. Inventory is a separate service so a flash sale does not lock the product table. Carts are disposable; orders are not.`:`${e} can be one service: catalog, cart, and checkout. Copy the price onto the order so a later catalog edit does not rewrite history. Skip distributed reservations until you actually oversell. Postgres is enough for stock counts at MVP if checkout is a single transaction.`,stack:i?[{layer:`Client`,choice:`Next.js storefront`,why:`Cache catalog pages. Checkout stays dynamic and uncached.`},{layer:`Services`,choice:`Catalog, cart, checkout, inventory`,why:`Inventory contention should not take down browsing.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Money and orders need transactions. Reads can use a replica.`},{layer:`Cache`,choice:`Redis + CDN`,why:`Product pages are read-heavy. Carts are keyed by id.`},{layer:`Payments`,choice:`Stripe`,why:`Checkout creates a payment intent, then the order.`}]:[{layer:`Client`,choice:`Next.js`,why:`Product pages can be static. Cart and checkout are server routes.`},{layer:`API`,choice:`Node.js modular monolith`,why:`Checkout must update stock and write the order together.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`One transaction beats a saga while you have one database.`},{layer:`Payments`,choice:`Stripe Checkout or PaymentIntents`,why:`You store the payment reference, not the card.`}],flow:i?[{label:`Client`,nodes:[{name:`Storefront`,note:`Browse and cart`}]},{label:`Edge`,nodes:[{name:`API gateway`,note:`Cache catalog GETs`}]},{label:`Services`,nodes:[{name:`Catalog`,note:`Products`},{name:`Cart`,note:`Anonymous carts`},{name:`Checkout`,note:`Price and pay`},{name:`Inventory`,note:`Reserve, release`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Orders of record`},{name:`Redis`,note:`Cart and cache`}]}]:[{label:`Client`,nodes:[{name:`Storefront`,note:`Catalog and cart`}]},{label:`Edge`,nodes:[{name:`HTTPS API`,note:`One deployment`}]},{label:`Modules`,nodes:[{name:`Catalog`,note:`Products`},{name:`Cart`,note:`Lines`},{name:`Checkout`,note:`Payment + order`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Stock and orders`}]}],tables:a,endpoints:o}}function l(e,r){let i=r===`enterprise`,a=[{name:`accounts`,purpose:`A balance is not a column you increment. It is the sum of posted entries.`,sql:t(`
+        CREATE TABLE accounts (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          owner_name  text NOT NULL,
+          currency    text NOT NULL CHECK (char_length(currency) = 3),
+          status      text NOT NULL CHECK (status IN ('open', 'frozen', 'closed')),
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`transfers`,purpose:`The business event. Posting it writes the ledger rows in the same transaction.`,sql:t(`
+        CREATE TABLE transfers (
+          id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          idempotency_key  text NOT NULL UNIQUE,
+          status           text NOT NULL CHECK (status IN ('posted', 'reversed')),
+          created_at       timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`ledger_entries`,purpose:`Double entry. Every transfer has one debit and one credit for the same amount.`,sql:t(`
+        CREATE TABLE ledger_entries (
+          id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          transfer_id  uuid NOT NULL REFERENCES transfers (id),
+          account_id   uuid NOT NULL REFERENCES accounts (id),
+          direction    text NOT NULL CHECK (direction IN ('debit', 'credit')),
+          amount_cents bigint NOT NULL CHECK (amount_cents > 0),
+          created_at   timestamptz NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX ledger_account_idx ON ledger_entries (account_id, created_at);
+      `)},{name:`payees`,purpose:`Saved destinations. A transfer references a payee only as a label.`,sql:t(`
+        CREATE TABLE payees (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          account_id  uuid NOT NULL REFERENCES accounts (id),
+          label       text NOT NULL,
+          reference   text NOT NULL
+        );
+      `)}];i&&a.push({name:`kyc_checks`,purpose:`Identity review state. An account cannot send until the latest check is approved.`,sql:t(`
+        CREATE TABLE kyc_checks (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          account_id  uuid NOT NULL REFERENCES accounts (id),
+          status      text NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
+          reviewed_at timestamptz,
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+      `)});let o=[{method:`POST`,path:`/v1/accounts`,desc:`Open an account in one currency.`},{method:`GET`,path:`/v1/accounts/:id/balance`,desc:`Sum of credits minus debits. Do not trust a cached number for a send.`},{method:`POST`,path:`/v1/transfers`,desc:`Post a balanced transfer. Idempotency-Key required.`},{method:`GET`,path:`/v1/transfers/:id`,desc:`Transfer plus its two ledger rows.`},{method:`GET`,path:`/v1/accounts/:id/entries`,desc:`Statement lines, newest first.`},{method:`POST`,path:`/v1/payees`,desc:`Save a destination label for an account.`}];return i&&o.push({method:`POST`,path:`/v1/kyc/checks`,desc:`Record an identity review for an account.`},{method:`POST`,path:`/v1/transfers/:id/reverse`,desc:`Post the opposite entries. Never delete the original.`}),{idea:e,scale:r,domain:`Ledger and payments`,style:n(r),fit:`Matched a ledger product because the idea mentions payments, banking, wallets, or invoices.`,summary:i?`${e} should post money as a double-entry ledger, not as a balance column. A transfer and its two entries commit together, keyed by an idempotency token. Reversals are new entries. KYC is a gate in front of send, stored as checks, not a boolean that gets flipped with no history.`:`${e} should still use double entry, even as a monolith. One transaction inserts the transfer and both ledger rows. Balance is a query. That is the whole product. Add KYC workflow and a separate posting service only when compliance review is a different team.`,stack:i?[{layer:`Client`,choice:`Next.js`,why:`Statements and transfer forms. No balance math in the browser.`},{layer:`Services`,choice:`Accounts, posting, KYC`,why:`Posting has a stricter deploy and review bar than the UI.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`The ledger is the product. Constraints and transactions are the safety model.`},{layer:`Idempotency`,choice:`Unique key on transfers`,why:`Retries from the client must not double-post.`},{layer:`Ops`,choice:`Immutable logs, restricted DB role`,why:`The app role should not be allowed to UPDATE ledger_entries.`}]:[{layer:`Client`,choice:`Next.js`,why:`Account list, statement, and a transfer form.`},{layer:`API`,choice:`Node.js monolith`,why:`Posting is one transaction. A second service adds failure modes you do not want yet.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Sums, constraints, and idempotency keys.`},{layer:`Auth`,choice:`Session cookie`,why:`Financial actions need a server session, not a token in localStorage.`}],flow:i?[{label:`Client`,nodes:[{name:`Web app`,note:`Statement and send`}]},{label:`Edge`,nodes:[{name:`API gateway`,note:`Auth and limits`}]},{label:`Services`,nodes:[{name:`Accounts`,note:`Open, freeze`},{name:`Posting`,note:`Balanced entries`},{name:`KYC`,note:`Gate sends`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Ledger of record`}]}]:[{label:`Client`,nodes:[{name:`Web app`,note:`Balances and transfers`}]},{label:`Edge`,nodes:[{name:`HTTPS API`,note:`Session`}]},{label:`Modules`,nodes:[{name:`Accounts`,note:`Owners and status`},{name:`Posting`,note:`Debit and credit`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Append-only entries`}]}],tables:a,endpoints:o}}function u(e,r){let i=r===`enterprise`,a=[{name:`users`,purpose:`Accounts. Handle is the public id.`,sql:t(`
+        CREATE TABLE users (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          handle      text NOT NULL UNIQUE,
+          email       text NOT NULL UNIQUE,
+          full_name   text NOT NULL,
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`follows`,purpose:`Directed edges. A user cannot follow themselves.`,sql:t(`
+        CREATE TABLE follows (
+          follower_id   uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          followee_id   uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          created_at    timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (follower_id, followee_id),
+          CHECK (follower_id <> followee_id)
+        );
+      `)},{name:`posts`,purpose:`The write model for content. The feed is a query or a later cache.`,sql:t(`
+        CREATE TABLE posts (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          author_id   uuid NOT NULL REFERENCES users (id),
+          body        text NOT NULL CHECK (char_length(body) > 0),
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX posts_author_idx ON posts (author_id, created_at DESC);
+      `)},{name:`reactions`,purpose:`One reaction type per user per post.`,sql:t(`
+        CREATE TABLE reactions (
+          post_id   uuid NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+          user_id   uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          kind      text NOT NULL CHECK (kind IN ('like', 'save')),
+          PRIMARY KEY (post_id, user_id, kind)
+        );
+      `)}];i&&a.push({name:`feed_items`,purpose:`Fanout-on-write inbox. Rebuildable from posts and follows.`,sql:t(`
+        CREATE TABLE feed_items (
+          user_id     uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          post_id     uuid NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+          created_at  timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (user_id, post_id)
+        );
+
+        CREATE INDEX feed_items_user_idx ON feed_items (user_id, created_at DESC);
+      `)});let o=[{method:`POST`,path:`/v1/posts`,desc:`Publish a post for the signed-in user.`},{method:`GET`,path:`/v1/feed`,desc:`Posts from followed users, newest first.`},{method:`POST`,path:`/v1/users/:id/follow`,desc:`Follow. Idempotent if the edge exists.`},{method:`DELETE`,path:`/v1/users/:id/follow`,desc:`Unfollow.`},{method:`POST`,path:`/v1/posts/:id/reactions`,desc:`Like or save.`},{method:`GET`,path:`/v1/users/:id/posts`,desc:`A profile timeline.`}];return i&&o.push({method:`GET`,path:`/v1/search?q=`,desc:`Full-text over posts. Not a sequential scan.`},{method:`POST`,path:`/v1/reports`,desc:`Report a post. Stored for moderators, not deleted inline.`}),{idea:e,scale:r,domain:`Social feed`,style:n(r),fit:`Matched a social product because the idea mentions a feed, chat, community, or messaging.`,summary:i?`${e} should keep posts and follows as the source of truth and build the home feed as a fanout table you can drop and rebuild. Reads of the home timeline hit that inbox. Search is a separate index. Moderation reports are a queue, not an immediate delete on the write path.`:`${e} can render the home feed with a query: posts whose author is in the follow set, ordered by time, with a limit. That is honest up to a few thousand active users. Add fanout and a search index when that query's p95 stops being acceptable. Do not start with a graph database.`,stack:i?[{layer:`Client`,choice:`Next.js`,why:`Timeline, composer, profile. Paginate with cursors, not offsets.`},{layer:`Services`,choice:`Posts, graph, feed, search`,why:`Fanout workers should fail without blocking publish.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Posts and follows are relational. Feed items are a derived table.`},{layer:`Search`,choice:`OpenSearch or Postgres FTS`,why:`Timeline queries and text search are different access paths.`},{layer:`Async`,choice:`Worker + outbox`,why:`Fanout runs after the post commits.`}]:[{layer:`Client`,choice:`Next.js`,why:`Server-render the first page of a profile. The home feed can be dynamic.`},{layer:`API`,choice:`Node.js monolith`,why:`Publish and follow are simple writes. The feed is a SQL query.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Indexes on (author, created_at) and the follow primary key carry the MVP.`},{layer:`Auth`,choice:`Session cookie`,why:`Same-site cookie. CSRF token on follow and post.`}],flow:i?[{label:`Client`,nodes:[{name:`Web app`,note:`Compose and read`}]},{label:`Edge`,nodes:[{name:`API gateway`,note:`Auth`}]},{label:`Services`,nodes:[{name:`Posts`,note:`Write model`},{name:`Graph`,note:`Follows`},{name:`Feed worker`,note:`Fanout inbox`},{name:`Search`,note:`Text index`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Posts, follows, inbox`}]}]:[{label:`Client`,nodes:[{name:`Web app`,note:`Feed and composer`}]},{label:`Edge`,nodes:[{name:`HTTPS API`,note:`Session`}]},{label:`Modules`,nodes:[{name:`Posts`,note:`Create and list`},{name:`Graph`,note:`Follow edges`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Query-time feed`}]}],tables:a,endpoints:o}}function d(e,r){let i=r===`enterprise`,a=[{name:`organizations`,purpose:`The tenant. Every product row hangs off an organization.`,sql:t(`
+        CREATE TABLE organizations (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          name        text NOT NULL,
+          slug        text NOT NULL UNIQUE,
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`users`,purpose:`People. Membership, not a tenant column, decides which orgs they can open.`,sql:t(`
+        CREATE TABLE users (
+          id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          email       text NOT NULL UNIQUE,
+          full_name   text NOT NULL,
+          created_at  timestamptz NOT NULL DEFAULT now()
+        );
+      `)},{name:`memberships`,purpose:`Role inside one organization.`,sql:t(`
+        CREATE TABLE memberships (
+          organization_id  uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+          user_id          uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          role             text NOT NULL CHECK (role IN ('owner', 'member')),
+          PRIMARY KEY (organization_id, user_id)
+        );
+      `)},{name:`resources`,purpose:`Primary object for ${e}. Rename this table to the domain noun before you migrate.`,sql:t(`
+        CREATE TABLE resources (
+          id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          organization_id  uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+          title            text NOT NULL,
+          body             jsonb NOT NULL DEFAULT '{}'::jsonb,
+          created_by       uuid NOT NULL REFERENCES users (id),
+          created_at       timestamptz NOT NULL DEFAULT now(),
+          updated_at       timestamptz NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX resources_org_idx ON resources (organization_id, updated_at DESC);
+      `)},{name:`audit_log`,purpose:`Who changed what. Written in the same transaction as the change.`,sql:t(`
+        CREATE TABLE audit_log (
+          id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          organization_id  uuid NOT NULL REFERENCES organizations (id),
+          actor_id         uuid REFERENCES users (id),
+          action           text NOT NULL,
+          entity           text NOT NULL,
+          entity_id        uuid,
+          at               timestamptz NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX audit_org_idx ON audit_log (organization_id, at DESC);
+      `)}];i&&a.push({name:`api_keys`,purpose:`Hashed machine credentials. Store a hash, show the secret once.`,sql:t(`
+        CREATE TABLE api_keys (
+          id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          organization_id  uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+          name             text NOT NULL,
+          token_hash       text NOT NULL UNIQUE,
+          last_used_at     timestamptz,
+          created_at       timestamptz NOT NULL DEFAULT now()
+        );
+      `)});let o=[{method:`POST`,path:`/v1/organizations`,desc:`Create a tenant and an owner membership.`},{method:`POST`,path:`/v1/organizations/:id/members`,desc:`Invite a member by email.`},{method:`GET`,path:`/v1/resources`,desc:`List resources for the active organization.`},{method:`POST`,path:`/v1/resources`,desc:`Create one. Always set organization_id from the session, never from the body alone.`},{method:`PATCH`,path:`/v1/resources/:id`,desc:`Update title or body if the caller is a member.`},{method:`GET`,path:`/v1/audit`,desc:`Recent changes for the organization.`}];return i&&o.push({method:`POST`,path:`/v1/api-keys`,desc:`Mint a key. Return the secret once.`},{method:`GET`,path:`/v1/search?q=`,desc:`Search resource titles inside the tenant.`},{method:`POST`,path:`/v1/billing/portal`,desc:`Open the billing provider portal for the owner.`}),{idea:e,scale:r,domain:`Multi-tenant product`,style:n(r),fit:`No narrower template matched, so this is a multi-tenant product platform. Rename resources to your noun.`,summary:i?`${e} should be tenant-scoped from the first table: every row carries organization_id, and the session picks the tenant. Split a public API and billing only at the edge. Search can move to its own index. The resource table is a stand-in — rename it to the thing your users actually create before you migrate.`:`${e} should start as one deployable with organizations, members, and a single resource table. Scope every query by organization_id taken from the session. Write an audit row in the same transaction. Rename resources to the real noun (notes, trips, tickets) while the schema is still small.`,stack:i?[{layer:`Client`,choice:`Next.js`,why:`App shell per tenant. The org slug is in the path.`},{layer:`Edge`,choice:`API gateway`,why:`User sessions and API keys enter through different auth, same services.`},{layer:`Services`,choice:`Identity, core, search, billing`,why:`Billing webhooks must not share a failure domain with the editor.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Row-level tenant filters. A replica for search backfill and admin.`},{layer:`Keys`,choice:`Hashed API tokens`,why:`A leaked database should not reveal live secrets.`}]:[{layer:`Client`,choice:`Next.js`,why:`Authenticated app. Marketing site can be the same project.`},{layer:`API`,choice:`Node.js modular monolith`,why:`Identity, resources, and audit commit together.`},{layer:`Data`,choice:`PostgreSQL 16`,why:`Tenancy is a foreign key, not a separate database per customer yet.`},{layer:`Auth`,choice:`Email + session cookie`,why:`Enough until a customer asks for SSO.`}],flow:i?[{label:`Clients`,nodes:[{name:`Web app`,note:`Tenant shell`},{name:`Public API`,note:`API keys`}]},{label:`Edge`,nodes:[{name:`Gateway`,note:`Session or key`}]},{label:`Services`,nodes:[{name:`Identity`,note:`Users, members`},{name:`Core`,note:`Resources`},{name:`Search`,note:`Tenant-scoped`},{name:`Billing`,note:`Owner only`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`Tenant rows`}]}]:[{label:`Client`,nodes:[{name:`Web app`,note:`Signed-in workspace`}]},{label:`Edge`,nodes:[{name:`HTTPS API`,note:`Session picks the org`}]},{label:`Modules`,nodes:[{name:`Identity`,note:`Users and members`},{name:`Core`,note:`Resources`},{name:`Audit`,note:`Same transaction`}]},{label:`Data`,nodes:[{name:`PostgreSQL`,note:`One database, tenant key`}]}],tables:a,endpoints:o}}var f=(e,t)=>({label:e,test:t}),p=[{id:`dsa`,label:`Data Structures & Algorithms`,blurb:`Arrays, pointers, search, and graph traversal.`,questions:[{id:`dsa-two-sum`,prompt:`Return the indices of two numbers in an array that add up to a target. Explain the approach, the complexity, and an edge case.`,sample:`I would scan the array once and store each value in a hash map. For each number I look up the complement, which is the target minus that number. That finishes in linear time, O(n), instead of a nested loop. An empty array returns no indices.`,model:`Scan once and store each value in a hash map of value to index. For each number, look up the complement (target minus the number). If it is already in the map, return both indices. That is one pass: O(n) time and O(n) extra space. A nested loop is O(n^2). Handle duplicate values by checking the complement before storing the current index, so a number is not paired with itself. An empty array, or a missing pair, returns no indices. Negatives are fine because the map keys are the numbers.`,rubric:[f(`Hash map`,/\b(hash\s*map|hashmap|dictionary)\b/i),f(`Complement`,/\bcomplement\b/i),f(`Linear time O(n)`,/o\s*\(\s*n\s*\)(?!\s*\^)|\blinear\b/i),f(`Duplicate values`,/\bduplicate\b/i),f(`Empty or missing pair`,/\b(empty|no indices|missing pair|not found)\b/i)]},{id:`dsa-cycle`,prompt:`Detect whether a linked list has a cycle. Give the time and space cost, and say how you would find where the cycle starts.`,sample:`Use two pointers, a tortoise and a hare. If the fast pointer hits null, there is no cycle. If they meet, a cycle exists. Extra space is constant, O(1), unlike storing every node.`,model:`Use Floyd: a tortoise pointer and a hare pointer. If the hare reaches null, there is no cycle. If they meet, a cycle exists. Time is linear, O(n). Space is constant, O(1), which beats a hash set of seen nodes. To find the cycle start, move one pointer back to the head and advance both one step; they meet at the entrance. An empty list is not a cycle.`,rubric:[f(`Tortoise and hare`,/\b(tortoise|hare|floyd)\b/i),f(`Constant space`,/\bo\s*\(\s*1\s*\)|\bconstant\b/i),f(`Linear time`,/\bo\s*\(\s*n\s*\)(?!\s*\^)|\blinear\b/i),f(`Null ends the list`,/\bnull\b/i),f(`Cycle start`,/\b(cycle start|entrance)\b/i)]},{id:`dsa-binary`,prompt:`Binary search a sorted array. Why do the bounds usually go wrong, and what do you return if the target is missing?`,sample:`The array has to be sorted. I pick a midpoint and drop half the range, which is logarithmic, O(log n). If the value is missing I return not found.`,model:`Binary search requires a sorted array. Keep inclusive low and high bounds. The midpoint is low + floor((high - low) / 2) so the index cannot overflow. If the midpoint is the target, return it. If the target is greater, low becomes mid + 1, otherwise high becomes mid - 1. When low passes high the target is not found; return the insertion point or a sentinel. Time is O(log n) and extra space is O(1). Bugs come from mixing inclusive and exclusive bounds.`,rubric:[f(`Sorted input`,/\bsorted\b/i),f(`Midpoint`,/\bmid(point)?\b/i),f(`Logarithmic`,/\bo\s*\(\s*log\s*n\s*\)|\blogarithmic\b/i),f(`Inclusive bounds`,/\binclusive\b/i),f(`Not found`,/\b(not found|missing|insertion)\b/i)]},{id:`dsa-bfs`,prompt:`When would you choose BFS over DFS on an unweighted graph? Name the data structures and what each one guarantees.`,sample:`BFS uses a queue and on an unweighted graph it finds the shortest path in edges. DFS uses a stack or recursion and does not promise the shortest path. Both need a visited set.`,model:`On an unweighted graph, BFS finds the shortest path in edges because a queue expands one level at a time. DFS uses a stack or recursion and is a better fit for exhausting a branch, but it does not guarantee the shortest path. Both mark a visited set so they do not loop. If edges had weights, neither plain walk is enough.`,rubric:[f(`Queue`,/\bqueue\b/i),f(`Stack or recursion`,/\b(stack|recursion)\b/i),f(`Shortest path`,/\bshortest path\b/i),f(`Unweighted`,/\bunweighted\b/i),f(`Visited set`,/\bvisited\b/i)]}]},{id:`oop`,label:`OOP & System Design`,blurb:`URL shortener, SOLID, rate limits, composition.`,questions:[{id:`oop-url`,prompt:`Design a URL shortener. Cover key generation, the read path, and one thing you would cache.`,sample:`Generate a short key and store it next to the long URL. The read path is a redirect. I would cache hot keys in Redis because the service is read-heavy. I would retry if there is a collision.`,model:`Accept a long URL and store it under a short key. Generate the key with base62 of a unique id, and retry on a collision if you instead take a hash prefix. The read path is a redirect: look up the key and return it. The service is read-heavy, so cache hot keys in Redis in front of the database. Writes stay rare. Rate-limit key creation so the table is not filled with junk.`,rubric:[f(`Base62 or hash key`,/\b(base62|hash)\b/i),f(`Redirect`,/\bredirect\b/i),f(`Cache`,/\b(cache|redis)\b/i),f(`Collision`,/\bcollision\b/i),f(`Read-heavy`,/\bread-heavy\b/i)]},{id:`oop-solid`,prompt:`Explain Single Responsibility and Dependency Inversion with one code-level example each. Definitions alone are not enough.`,sample:`Single responsibility means a class has one reason to change. A InvoiceMailer that also calculates tax will change for two reasons, so I would split them. I did not get to the second principle.`,model:`Single responsibility: a class should have one reason to change. An InvoiceMailer that also computes tax changes when mail transport changes and when tax rules change, so split a TaxCalculator from the mailer. Dependency inversion: a high-level module should depend on an abstraction. Checkout should take a PaymentGateway interface, not construct StripeClient itself, so a test can pass a fake and you can swap providers without editing checkout.`,rubric:[f(`Single responsibility`,/\bsingle responsibility\b/i),f(`One reason to change`,/\breason to change\b/i),f(`Dependency inversion`,/\bdependency inversion\b/i),f(`Interface or abstraction`,/\b(interface|abstraction)\b/i),f(`Example you could code`,/\b(class|mailer|checkout|stripe|tax)\b/i)]},{id:`oop-rate`,prompt:`Design a rate limiter for a public API. What algorithm, where does the counter live, and what status do you return?`,sample:`I would use a token bucket so a client can burst a little, then steady out. Store the counters in Redis so several API servers agree. When the bucket is empty, return 429.`,model:`Use a token bucket: tokens refill over time, and a request spends one, which allows a short burst. Store the bucket in Redis so every app server shares the limit; an in-memory counter drifts. A sliding window is the alternative if you need a hard cap with no burst. When the bucket is empty, return 429 and a Retry-After header. Key the bucket by API key, not only by IP.`,rubric:[f(`Token bucket`,/\btoken bucket\b/i),f(`Redis or shared store`,/\bredis\b/i),f(`429`,/\b429\b/),f(`Burst`,/\bburst\b/i),f(`Sliding window alternative`,/\bsliding window\b/i)]},{id:`oop-composition`,prompt:`When do you prefer composition over inheritance? Give an example of each going wrong or going right.`,sample:`I prefer composition. A Player has-a Weapon instead of a deep subclass for every weapon. Inheritance gets fragile when a base class change breaks every child.`,model:`Prefer composition when behavior is a part the object has, not a species it is. A Player that has-a Weapon can swap weapons without a subclass per pair. Inheritance is a poor fit when a base class change breaks children — the fragile base class problem. Inheritance still fits a small, stable type that truly is-a, such as a sealed result type. Depend on a small interface either way so tests can substitute a fake.`,rubric:[f(`Composition`,/\bcomposition\b/i),f(`Inheritance`,/\binheritance\b/i),f(`Has-a`,/\bhas-a\b/i),f(`Fragile base`,/\bfragile\b/i),f(`Interface`,/\binterface\b/i)]}]},{id:`db`,label:`Databases & SQL`,blurb:`Indexes, window functions, isolation, normal forms.`,questions:[{id:`db-index`,prompt:`When does a B-tree index help a query, and when does it make the table slower?`,sample:`A B-tree helps when the filter is selective, like a primary key lookup. It can slow writes because every insert updates the index. A covering index can answer the query without the table.`,model:`A B-tree helps an equality or range filter that is selective — high cardinality, a small fraction of rows. It does not help a query that reads most of the table; a sequential scan is cheaper. Every index slows writes because inserts and updates maintain it. A covering index that includes the selected columns can avoid a second lookup. Low selectivity, such as a boolean flag, is a weak key.`,rubric:[f(`B-tree`,/\bb-?tree\b/i),f(`Selectivity`,/\b(selective|selectivity|cardinality)\b/i),f(`Writes get slower`,/\bwrites?\b/i),f(`Covering index`,/\bcovering\b/i),f(`Sequential scan`,/\bsequential\b/i)]},{id:`db-sql`,prompt:`Write SQL for the top 3 products by revenue in each category. Tables: products(id, name, category_id), categories(id, name), order_items(product_id, quantity, unit_price).`,sample:`I would join products to order_items and group by product, summing quantity times unit_price as revenue. I am less sure how to keep only three per category.`,model:`Join products to order_items and to categories. Group by category and product, and sum(quantity * unit_price) as revenue. Then use a window: row_number() over (partition by category_id order by revenue desc). Keep rows where the rank is <= 3.
+
+SELECT * FROM (
+  SELECT c.name AS category, p.name AS product,
+         sum(oi.quantity * oi.unit_price) AS revenue,
+         row_number() OVER (PARTITION BY c.id ORDER BY sum(oi.quantity * oi.unit_price) DESC) AS rank
+  FROM products p
+  JOIN order_items oi ON oi.product_id = p.id
+  JOIN categories c ON c.id = p.category_id
+  GROUP BY c.id, c.name, p.id, p.name
+) ranked
+WHERE rank <= 3;`,rubric:[f(`JOIN`,/\bjoin\b/i),f(`GROUP BY`,/\bgroup by\b/i),f(`SUM of revenue`,/\bsum(?:ming|s)?\b/i),f(`Window or rank`,/\b(row_number|partition|rank)\b/i),f(`Category`,/\bcategory\b/i)]},{id:`db-isolation`,prompt:`Two requests read a balance and both write a new total. What is that bug called, and how do you stop it?`,sample:`That is a lost update. Both transactions read the same balance. I would lock the row with SELECT FOR UPDATE inside a transaction so the second one waits.`,model:`That is a lost update. Both transactions read version N and write N+delta, and one write disappears. Stop it with a transaction that takes a row lock: SELECT … FOR UPDATE, then update, then commit. Repeatable read alone does not always block this pattern unless the write conflicts. Optimistic locking with a version column is the alternative: the second update matches zero rows and retries.`,rubric:[f(`Lost update`,/\blost update\b/i),f(`Transaction`,/\btransaction\b/i),f(`Row lock`,/\b(for update|row lock|lock the row)\b/i),f(`Commit`,/\bcommit\b/i),f(`Version or retry`,/\b(version|retries|retry)\b/i)]},{id:`db-normal`,prompt:`When would you denormalize a schema that is already in third normal form?`,sample:`Third normal form avoids duplicate facts and update anomalies. I would denormalize a feed if the join is too slow on the read path and I can tolerate a stale copy.`,model:`Third normal form keeps each fact in one place so an update cannot miss a copy (an update anomaly). Denormalize when a hot read path joins too many tables and you have measured it. A feed inbox or a cached total is a copy you rebuild. You pay on the write path to keep the copy honest. Do not denormalize to avoid a join you have not timed.`,rubric:[f(`Third normal form`,/\b(third normal|3nf)\b/i),f(`Anomaly`,/\banomal/i),f(`Denormalize`,/\bdenormal/i),f(`Join cost`,/\bjoin\b/i),f(`Write path cost`,/\bwrite\b/i)]}]},{id:`web`,label:`Web Engineering`,blurb:`Rendering, API style, sessions, XSS and CSRF.`,questions:[{id:`web-crp`,prompt:`Walk through what the browser does before a page can paint. Where do CSS and JavaScript get in the way?`,sample:`The browser builds the DOM from HTML and reads CSS before it can paint. A script in the head is render-blocking and delays the first paint. I would measure LCP.`,model:`The browser parses HTML into the DOM and CSS into the CSSOM. It combines them into a render tree, lays it out, and paints. CSS in the head is render-blocking on purpose, because a paint without it is wrong. A classic script without defer or async is also render-blocking: the parser stops. Large images and late fonts move LCP. Ship less blocking CSS and defer the rest of the JavaScript.`,rubric:[f(`DOM`,/\bdom\b/i),f(`CSSOM`,/\bcssom\b/i),f(`Render-blocking`,/\brender-blocking\b/i),f(`JavaScript`,/\bjavascript\b|\bscript\b/i),f(`Paint or LCP`,/\b(paint|lcp)\b/i)]},{id:`web-api`,prompt:`For a dashboard the web client owns, when would you pick REST, and when GraphQL? Mention one failure mode of each.`,sample:`REST is easier to cache at the URL. GraphQL avoids over-fetching when a screen wants a custom shape, but the schema is a contract you must version carefully. I would watch for N+1 queries on the GraphQL side.`,model:`Pick REST when resources map cleanly to URLs and you want HTTP cache on GET. The failure mode is over-fetching or a pile of round trips for one screen. Pick GraphQL when each screen wants a different shape and you will invest in the schema. The failure mode is N+1 resolver queries unless you batch them, and HTTP caching is harder because most traffic is one POST. Version REST with the URL. Evolve a GraphQL schema by adding fields and deprecating old ones.`,rubric:[f(`Over-fetching`,/\bover-?fetch/i),f(`Cache`,/\bcache\b/i),f(`Schema`,/\bschema\b/i),f(`N+1`,/\bn\s*\+\s*1\b/i),f(`Versioning`,/\bversion/i)]},{id:`web-auth`,prompt:`Compare a session cookie with a JWT in localStorage for a first-party web app. How do you revoke each, and what is the CSRF story?`,sample:`I would use an httpOnly cookie for a session. A JWT in localStorage is stealable by XSS, and revocation means a blocklist. Cookie sessions need a CSRF token.`,model:`For a first-party app, prefer a server session in an httpOnly, Secure, SameSite cookie. JavaScript cannot read it, so an XSS payload does not walk away with a bearer token. A JWT in localStorage is readable by any script on the page. Revocation of a session is deleting the server row. A stateless JWT stays valid until it expires unless you add a blocklist, which gives up the stateless claim. Cookie sessions need CSRF defense: SameSite plus a CSRF token on unsafe requests.`,rubric:[f(`HttpOnly cookie`,/\bhttponly\b/i),f(`JWT`,/\bjwt\b/i),f(`Revocation`,/\brevocation\b|\bblocklist\b/i),f(`CSRF`,/\bcsrf\b/i),f(`Stateless token`,/\bstateless\b/i)]},{id:`web-xss`,prompt:`A React app renders a comment, and a form posts state-changing requests with a cookie session. What do you do about XSS and CSRF?`,sample:`Do not pass comment HTML into innerHTML. Escape text. For CSRF, use a SameSite cookie and a CSRF token on POST.`,model:`Treat comment text as text. Do not assign it to innerHTML or dangerouslySetInnerHTML. Escape or encode anything you must place in HTML. A content security policy reduces the damage of an injected script. For CSRF, set the session cookie SameSite and require a CSRF token on POST, PATCH, and DELETE. Check the origin on those requests. XSS and CSRF stack: if an attacker can run script, they can read a token in the page, so stopping script injection comes first.`,rubric:[f(`Escape or encode`,/\b(escape|encode)\b/i),f(`innerHTML`,/\binnerhtml\b/i),f(`Content Security Policy`,/\b(content security policy|csp)\b/i),f(`CSRF token`,/\bcsrf\b/i),f(`SameSite`,/\bsamesite\b/i)]}]}];function m(e){return p.find(t=>t.id===e)||p[0]}function h(e,t){let n=t.trim(),r=[],i=[];if(n.length>0)for(let t of e.rubric)t.test.test(n)?r.push(t.label):i.push(t.label);else i.push(...e.rubric.map(e=>e.label));let a=e.rubric.length===0?0:Math.round(r.length/e.rubric.length*10);n.length<40&&(a=Math.min(a,2));let o;return o=n.length<40?`Too short to score properly. State the approach, the cost, and one edge case.`:a>=8?i.length?`Strong. You covered ${r.join(`, `)}. A follow-up would press on ${i.join(`, `)}.`:`Strong. You hit the points a screen usually wants. Be ready for a follow-up that changes a constraint.`:a>=5?`Partial. You covered ${r.join(`, `)||`a start`}. Add ${i.join(`, `)}, and say why that choice beats the obvious one.`:`Thin. Lead with the mechanism, then the cost, then an edge case. Still missing: ${i.join(`, `)}.`,{score:a,covered:r,missed:i,feedback:o}}var g=[`Software Engineer`,`AI/ML Intern`,`Full-Stack Developer`],_={"Software Engineer":[{label:`TypeScript`,test:/\btypescript\b/i},{label:`React`,test:/\breact\b/i},{label:`Node`,test:/\bnode(?:\.?js)?\b/i},{label:`PostgreSQL`,test:/\bpostgres(?:ql)?\b/i},{label:`AWS`,test:/\baws\b/i},{label:`Docker`,test:/\bdocker\b/i},{label:`CI/CD`,test:/\bci\s*\/\s*cd\b/i},{label:`Testing`,test:/\btests?\b|\btesting\b/i},{label:`REST`,test:/\brest\b/i},{label:`System design`,test:/\bsystem design\b/i},{label:`Git`,test:/\bgit\b/i},{label:`API`,test:/\bapis?\b/i}],"AI/ML Intern":[{label:`Python`,test:/\bpython\b/i},{label:`PyTorch`,test:/\bpytorch\b/i},{label:`TensorFlow`,test:/\btensorflow\b/i},{label:`pandas`,test:/\bpandas\b/i},{label:`NumPy`,test:/\bnumpy\b/i},{label:`SQL`,test:/\bsql\b/i},{label:`Feature engineering`,test:/\bfeature engineering\b/i},{label:`Model evaluation`,test:/\bmodel evaluation\b/i},{label:`Jupyter`,test:/\bjupyter\b/i},{label:`scikit-learn`,test:/\bscikit-learn\b|\bsklearn\b/i},{label:`NLP`,test:/\bnlp\b/i},{label:`Experiment tracking`,test:/\bexperiment tracking\b/i}],"Full-Stack Developer":[{label:`React`,test:/\breact\b/i},{label:`TypeScript`,test:/\btypescript\b/i},{label:`Node`,test:/\bnode(?:\.?js)?\b/i},{label:`PostgreSQL`,test:/\bpostgres(?:ql)?\b/i},{label:`REST`,test:/\brest\b/i},{label:`GraphQL`,test:/\bgraphql\b/i},{label:`CSS`,test:/\bcss\b/i},{label:`Authentication`,test:/\bauth(?:entication)?\b/i},{label:`Docker`,test:/\bdocker\b/i},{label:`Testing`,test:/\btests?\b|\btesting\b/i},{label:`Next.js`,test:/\bnext(?:\.js)?\b/i},{label:`Accessibility`,test:/\baccessibility\b|\ba11y\b/i}]},v=/^(architected|automated|built|cut|designed|delivered|deployed|evaluated|implemented|improved|introduced|launched|led|measured|migrated|modeled|optimized|owned|raised|reduced|refactored|shipped|trained|tuned|wrote)\b/i,y={"Software Engineer":`Software engineer with two years shipping TypeScript services and React interfaces. Comfortable with Git, REST APIs, PostgreSQL, Docker, AWS, and automated testing. Seeking a product engineering role.
+
+- Built a React and TypeScript ordering flow for a campus food app used by 1,200 students
+- Designed Node REST endpoints for checkout and cut p95 latency from 480ms to 190ms
+- Tuned PostgreSQL queries and added indexes that dropped a slow report from 6s to 400ms
+- Wrote integration tests around the payments API and caught 3 regressions before release
+- Responsible for the login feature`,"AI/ML Intern":`Student engineer aiming at an AI/ML internship. Daily tools are Python, pandas, NumPy, scikit-learn, Jupyter, and SQL, plus experiment tracking for coursework models.
+
+- Trained a scikit-learn classifier on 18,000 rows and raised holdout accuracy from 71% to 86% using model evaluation against a majority-class baseline
+- Built pandas feature engineering for a churn table and cut training time by 30%
+- Evaluated models in Jupyter and kept experiment tracking notes for 12 runs
+- Wrote SQL joins over event tables to build a labeling set of 5,000 users
+- Helped the team with a pytorch notebook`,"Full-Stack Developer":`Full-stack developer shipping React and TypeScript on Next.js, with Node REST APIs, PostgreSQL, CSS, Docker, and automated testing. I own authentication on the products I join.
+
+- Built a Next.js and TypeScript dashboard used weekly by 800 operators
+- Designed Node REST endpoints and cut checkout p95 from 520ms to 210ms
+- Tuned PostgreSQL queries behind the billing page and dropped load time from 4s to 700ms
+- Wrote integration tests for authentication and caught 2 session bugs before release
+- Responsible for making the CSS look nicer`};function b(e){return e.trim().split(/\s+/).filter(Boolean).length}function ee(e){return e>=70&&e<=260?15:e>=45?12:e>=25?8:4}function x(e){return e>=80?`Strong`:e>=60?`Developing`:`At risk`}function S(e){let t=e.split(/\n/).map(e=>e.trim()).filter(Boolean),n=[],r=[];for(let e of t)/^([-*•]|\d+[.)])\s+/.test(e)?n.push(e.replace(/^([-*•]|\d+[.)])\s+/,``).trim()):r.push(e);if(n.length===0&&r.length>0){let e=r.join(` `).split(/(?<=[.!?])\s+/).map(e=>e.trim()).filter(Boolean);if(e.length>=2)return{summary:e[0]??``,bullets:e.slice(1)}}return{summary:r.join(` `),bullets:n}}function C(e){return e.match(/\d[\d,]*(?:\.\d+)?%?|\d+\s?ms|\d+\s?s\b/gi)??[]}function w(e,t){let n=e.trim().replace(/\s+/g,` `);return n.length<=t?n:`${n.slice(0,t-1).trimEnd()}…`}function te(e){return e.replace(/^(worked on|helped( the team)? with|responsible for|was responsible for|did|made|assisted with|participated in|handled|fixed|built|designed|wrote|tuned|trained|implemented|developed|created|owned)\s+/i,``).replace(/[.]+$/,``).trim()}function T(e){return e.length>0?`Result: keep the figures you already earned (${e.join(`, `)}).`:`Result: replace the bracket with a real number from analytics or your tracker before you submit — do not invent one.`}function ne(e){let t=e.toLowerCase(),n=C(e),r=w(te(e)||e,110),i=T(n);return/login|sign-?in|password|auth/.test(t)?`Owned authentication (Situation: accounts had to exist before launch. Task: ship sign-in). Action: hashed passwords, rotating server sessions, and a rate limit on the login route for ${r}. ${i===T([])?`Result: cite [accounts created] and [failed-login rate]. Do not invent them.`:i}`:/faster|performance|latency|slow|speed|p95|load time/.test(t)?`Cut latency on ${r}. Situation: the path was slow enough that users noticed. Task: own the measurement and the fix. Action: profiled the critical path, then removed the dominant query or render cost. ${i}`:/database|postgres|sql|index|query|bug/.test(t)?`Improved the data path for ${r}. Situation: correctness or speed was failing in production shape data. Task: reproduce it, then fix it safely. Action: used a transaction, an index or a corrective query, and a regression check. ${i}`:/\btests?\b|testing/.test(t)?`Added automated coverage around ${r}. Situation: regressions were reaching review. Task: lock the behavior down. Action: wrote integration tests for the success path and one failure path. ${i}`:/api|backend|endpoint|server/.test(t)?`Designed the API for ${r}. Situation: the client needed a stable contract. Task: own the endpoints. Action: specified requests, validation, and error shapes, and kept the handler idempotent where retries happen. ${i}`:/react|frontend|ui|website|page|css|next/.test(t)?`Shipped the interface for ${r}. Situation: the flow lived in the browser. Task: own the screens. Action: built them as typed components with loading and error states, not a single page of ad-hoc markup. ${i}`:/pytorch|tensorflow|pandas|numpy|model|machine learning|scikit|jupyter|nlp|train/.test(t)?`Trained and checked a model for ${r}. Situation: a baseline was not good enough to trust. Task: improve it without leaking the test set. Action: fixed features, compared against a simple baseline, and wrote down the run. ${i}`:v.test(e)&&n.length>0?`Shipped ${r}. Situation: the work had a user and a constraint. Task: own the outcome, not only the ticket. Action: did the implementation described above and verified it. ${i}`:`Led ${r}. Situation: it was unspecified busywork until someone owned it. Task: make the scope and the result obvious. Action: wrote down the constraint, implemented the change, and checked it the way a teammate could rerun. ${i}`}function E(e,t,n){let r=n.slice(0,6).join(`, `),i=r?`Tools named in the original: ${r}.`:`Name the tools you have actually used.`,a=e?`Background as written: ${w(e,160)}`:`Add a one-line scope: years, kind of product, and the layer you own.`;return t===`AI/ML Intern`?`AI/ML intern candidate. ${a} ${i} State the dataset size, the baseline, and the metric you moved. If a keyword is missing, add it only when the project is real.`:t===`Full-Stack Developer`?`Full-stack developer who ships UI and the API behind it. ${a} ${i} Mention authentication, data, and one measured outcome.`:`Software engineer who ships product code and can point at the result. ${a} ${i} Prefer one measured outcome over a list of responsibilities.`}function D(e,t){let n=e.trim(),r=_[t],i=r.filter(e=>e.test.test(n)).map(e=>e.label),a=r.filter(e=>!e.test.test(n)).map(e=>e.label),{summary:o,bullets:s}=S(n),c=s.length>0?s:n?[n]:[],l=c.filter(e=>C(e).length>0).length,u=(s.length>0?s:[]).filter(e=>v.test(e)).length,d=r.length===0?0:Math.round(i.length/r.length*40),f=c.length===0?0:Math.round(l/c.length*25),p=s.length===0?0:Math.round(u/s.length*20),m=n?ee(b(n)):0,h=Math.max(0,Math.min(100,d+f+p+m)),g=s.map(e=>({original:e,rewrite:ne(e),alreadyStrong:v.test(e)&&C(e).length>0})),y=g.some(e=>e.rewrite.includes(`Do not invent`));return{score:h,label:x(h),breakdown:[{label:`Keyword coverage`,points:d,max:40},{label:`Quantified results`,points:f,max:25},{label:`Action verbs`,points:p,max:20},{label:`Length and clarity`,points:m,max:15}],missing:a,found:i,summaryRewrite:E(o,t,i),bullets:g,note:y?`Brackets and “do not invent” marks are reminders. Keep only metrics you can defend in an interview.`:`Figures below are copied from what you pasted. Cut any line you cannot explain.`}}function O(e,t,n){return[`ATS RESUME AUDIT`,`Role: ${e}`,`Score: ${n.score}/100 (${n.label})`,``,`Breakdown:`,...n.breakdown.map(e=>`- ${e.label}: ${e.points}/${e.max}`),``,`Found keywords: ${n.found.join(`, `)||`none`}`,`Missing keywords (add only if true): ${n.missing.join(`, `)||`none`}`,``,`Summary rewrite:`,n.summaryRewrite,``,`STAR bullets:`,...n.bullets.flatMap(e=>[`- Original: ${e.original}`,`  Rewrite: ${e.rewrite}`,``]),n.note,``,`Original text:`,t.trim()].join(`
+`)}function k(e){return[`SYSTEM ARCHITECTURE`,`Idea: ${e.idea}`,`Scale: ${e.scale===`mvp`?`MVP`:`Enterprise`}`,`Shape: ${e.domain} · ${e.style}`,e.fit,``,e.summary,``,`Recommended tech stack:`,...e.stack.map(e=>`- ${e.layer}: ${e.choice} — ${e.why}`),``,`System flow:`,...e.flow.flatMap((e,t)=>[`${t+1}. ${e.label}`,...e.nodes.map(e=>`   - ${e.name}: ${e.note}`)]),``,`Database tables:`,...e.tables.flatMap(e=>[`-- ${e.name}: ${e.purpose}`,e.sql,``]),`REST endpoints:`,...e.endpoints.map(e=>`- ${e.method} ${e.path} — ${e.desc}`)].join(`
+`)}function A(e){let t=[`DEVFORGE AI — REPORT`,`Built by Hassan Shahzada • Powered by Grok`,`Generated locally in the browser. Nothing in this file was uploaded.`,``];return e.architecture&&t.push(k(e.architecture),``,`${`=`.repeat(72)}`,``),e.resume&&t.push(O(e.resume.role,e.resume.source,e.resume.audit),``,`${`=`.repeat(72)}`,``),e.interview&&e.interview.entries.length>0&&(t.push(`MOCK INTERVIEW`,`Domain: ${e.interview.domain}`,``),e.interview.entries.forEach((e,n)=>{t.push(`Q${n+1}. ${e.prompt}`,`Score: ${e.grade.score}/10`,`Feedback: ${e.grade.feedback}`,`Your answer: ${e.answer}`,``)}),t.push(`${`=`.repeat(72)}`,``)),t.push(`SAVED WORKSPACE (${e.history.length})`,``),e.history.length===0&&t.push(`Nothing saved yet.`),e.history.forEach((e,n)=>{t.push(`--- ${n+1}. ${e.kind} · ${e.createdAt} ---`),e.kind===`architecture`?t.push(k(e.blueprint)):t.push(O(e.role,e.source,e.audit)),t.push(``)}),t.join(`
+`)}function j(e){return[`DEVFORGE AI`,`Built by Hassan Shahzada • Powered by Grok`,``,k(e)].join(`
+`)}var M=`devforge.workspace.v1`;function re(e){if(!e||typeof e!=`object`)return!1;let t=e;return typeof t.idea==`string`&&Array.isArray(t.stack)&&Array.isArray(t.flow)&&Array.isArray(t.tables)&&Array.isArray(t.endpoints)}function ie(e){if(!e||typeof e!=`object`)return!1;let t=e;return typeof t.score==`number`&&Array.isArray(t.bullets)&&Array.isArray(t.breakdown)}function ae(e){if(!e||typeof e!=`object`)return!1;let t=e;return t.kind===`architecture`?typeof t.id==`string`&&re(t.blueprint):t.kind===`resume`&&typeof t.id==`string`&&ie(t.audit)&&typeof t.source==`string`}function oe(){return[{id:`seed-architecture`,kind:`architecture`,createdAt:`2026-03-02T15:04:00.000Z`,blueprint:i(`Food Delivery App`,`mvp`)},{id:`seed-resume`,kind:`resume`,createdAt:`2026-03-04T11:20:00.000Z`,role:`Software Engineer`,source:y[`Software Engineer`],audit:D(y[`Software Engineer`],`Software Engineer`)}]}function se(){try{let e=localStorage.getItem(M);if(!e){let e=oe();return localStorage.setItem(M,JSON.stringify(e)),e}let t=JSON.parse(e);return Array.isArray(t)?t.filter(ae).slice(0,40):[]}catch{return[]}}function N(e){localStorage.setItem(M,JSON.stringify(e.slice(0,40)))}function P(){return typeof crypto<`u`&&`randomUUID`in crypto?crypto.randomUUID():`id-${Date.now()}`}var ce={architecture:`System Architecture & DB Designer`,resume:`ATS Resume & Bullet Optimizer`,interview:`Mock Tech Interview Simulator`,workspace:`Saved Workspace`},F={module:`architecture`,menuOpen:!1,idea:`Food Delivery App`,scale:`mvp`,blueprint:null,archError:``,archTick:0,archSaved:0,role:`Software Engineer`,source:y[`Software Engineer`],audit:null,resumeError:``,resumeTick:0,resumeSaved:0,domainId:`dsa`,started:!1,done:!1,qIndex:0,draft:``,results:{},history:[],hydrated:!1,selectedId:null,confirmClear:!1,interview:null},I={menu:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,close:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,download:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>`,copy:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>`,check:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`,trash:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M8 7l1 13h6l1-13"/></svg>`,right:`<svg class="right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,down:`<svg class="down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>`,layers:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>`,file:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>`,chat:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 6h14v9H8l-3 3z"/></svg>`,history:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2-5.3L4 8"/><path d="M4 4v4h4M12 8v5l3 2"/></svg>`},L=[{id:`architecture`,label:`Architecture`,icon:I.layers},{id:`resume`,label:`Resume audit`,icon:I.file},{id:`interview`,label:`Interview`,icon:I.chat},{id:`workspace`,label:`Workspace`,icon:I.history}];function R(e){return e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`)}function z(e,t){let n=new Blob([t],{type:`text/plain;charset=utf-8`}),r=URL.createObjectURL(n),i=document.createElement(`a`);i.href=r,i.download=e,document.body.appendChild(i),i.click(),i.remove(),URL.revokeObjectURL(r)}async function B(e){try{return await navigator.clipboard.writeText(e),!0}catch{try{let t=document.createElement(`textarea`);t.value=e,t.setAttribute(`readonly`,``),t.style.position=`fixed`,t.style.left=`-9999px`,document.body.appendChild(t),t.select();let n=document.execCommand(`copy`);return t.remove(),n}catch{return!1}}}function V(){let e=document.getElementById(`idea`);e&&(F.idea=e.value);let t=document.getElementById(`resume`);t&&(F.source=t.value);let n=document.getElementById(`answer`);n&&(F.draft=n.value)}function H(e){let t=m(F.domainId).questions.flatMap((e,t)=>{let n=F.results[t];return n?[{prompt:e.prompt,answer:n.answer,grade:n.grade}]:[]});F.interview=t.length?{domain:e,entries:t}:null}function U(e){return e===`Strong`?`tone-Strong`:e===`Developing`?`tone-Developing`:`tone-At`}function W(e){let t=new Date(e);return Number.isNaN(t.getTime())?e:t.toLocaleString(`en-GB`,{dateStyle:`medium`,timeStyle:`short`})}function G(e){return e.kind===`architecture`?e.blueprint.idea:`${e.role} audit`}function le(e){return e}function K(e){let t=e.flow.map((e,t)=>{let n=t?`<div class="arrow" aria-hidden="true">${I.down}${I.right}</div>`:``,r=e.nodes.map(e=>`<li class="node"><p><strong>${R(e.name)}</strong></p><p>${R(e.note)}</p></li>`).join(``);return`${n}<div class="stage"><p class="stage-label">${R(e.label)}</p><ul class="flow-nodes">${r}</ul></div>`}).join(``),n=e.stack.map(e=>`<li class="tile"><p class="kicker">${R(e.layer)}</p><p><strong>${R(e.choice)}</strong></p><p>${R(e.why)}</p></li>`).join(``),r=e.tables.map(e=>`<article class="table-block"><h3>${R(e.name)}</h3><p class="purpose">${R(e.purpose)}</p><pre class="sql">${R(e.sql)}</pre></article>`).join(``),i=e.endpoints.map(e=>`<li class="endpoint"><span class="method ${le(e.method)}">${R(e.method)}</span><div><code class="path">${R(e.path)}</code><p class="desc">${R(e.desc)}</p></div></li>`).join(``);return`<div class="motion-rise stack">
+    <section class="card">
+      <p class="fit">${R(e.fit)}</p>
+      <h2 class="product">${R(e.idea)}</h2>
+      <p class="meta">${R(e.domain)} · ${R(e.style)} · ${e.scale===`mvp`?`MVP`:`Enterprise`}</p>
+      <p class="summary">${R(e.summary)}</p>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="kicker">01</p><h2>Recommended tech stack</h2></div></div>
+      <ul class="stack-list">${n}</ul>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="kicker">02</p><h2>System flow</h2></div></div>
+      <p class="lead">Read left to right on a wide screen. Each arrow is a call into the next stage.</p>
+      <div class="flow">${t}</div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="kicker">03</p><h2>Database tables</h2></div>
+        <button class="btn secondary" type="button" data-act="copy-sql">${I.copy} Copy SQL</button>
+      </div>
+      <p class="lead">PostgreSQL 16. Money is integer cents. Identifiers are uuid.</p>
+      ${r}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="kicker">04</p><h2>REST endpoints</h2></div></div>
+      <ul class="endpoints">${i}</ul>
+    </section>
+  </div>`}function q(e){let t=e.breakdown.map(e=>`<li class="score-row"><span>${R(e.label)}</span><span>${e.points}/${e.max}</span></li>`).join(``),n=e.found.length?e.found.map(e=>`<li class="chip on">${R(e)}</li>`).join(``):`<li class="subtle">None yet.</li>`,r=e.missing.length?e.missing.map(e=>`<li class="chip off">${R(e)}</li>`).join(``):`<li class="subtle">Nothing obvious missing.</li>`,i=e.bullets.length?`<ul class="bullets">${e.bullets.map((e,t)=>`<li class="bullet">
+            <p class="kicker">${e.alreadyStrong?`Already specific — tightened`:`Weak line — rewritten`}</p>
+            <p class="original">${R(e.original)}</p>
+            <p class="rewrite">${R(e.rewrite)}</p>
+            <div class="row"><button class="btn ghost" type="button" data-act="copy-bullet" data-i="${t}">${I.copy} Copy</button></div>
+          </li>`).join(``)}</ul>`:`<p class="lead">No separate bullets found. Put one achievement per line, starting with a dash.</p>`;return`<div class="motion-rise stack">
+    <section class="panel">
+      <p class="kicker">01</p><h2>ATS compatibility</h2>
+      <div class="score-line"><p class="score">${e.score}</p><p class="denom">/ 100</p><p class="denom ${U(e.label)}">${R(e.label)}</p></div>
+      <div class="bar" role="meter" aria-valuenow="${e.score}" aria-valuemin="0" aria-valuemax="100" aria-label="ATS compatibility score"><div class="motion-bar" style="width:${e.score}%"></div></div>
+      <ul class="breakdown">${t}</ul>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="kicker">02</p><h2>Keywords</h2></div></div>
+      <p class="lead">Add a missing keyword only where you have real experience.</p>
+      <div class="split">
+        <div><p class="kicker">Detected</p><ul class="chips">${n}</ul></div>
+        <div><p class="kicker">Missing</p><ul class="chips">${r}</ul></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="kicker">03</p><h2>Summary rewrite</h2></div></div>
+      <p>${R(e.summaryRewrite)}</p>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="kicker">04</p><h2>STAR bullets</h2></div>
+        <button class="btn secondary" type="button" data-act="copy-all" ${e.bullets.length?``:`disabled`}>${I.copy} Copy all</button>
+      </div>
+      ${i}
+      <p class="note">${R(e.note)}</p>
+    </section>
+  </div>`}function ue(){let t=F.idea.trim().length<3?``:(()=>{let e=i(F.idea,F.scale);return`Shape: ${e.domain} · ${e.style} · ${e.tables.length} tables · ${e.endpoints.length} endpoints.`})(),n=e.map(e=>`<button class="btn secondary" type="button" data-act="chip" data-chip="${R(e)}" aria-pressed="${F.idea===e}">${R(e)}</button>`).join(``),r=`<section class="card">
+      <label for="idea">App idea</label>
+      <p class="lead">Food Delivery App and University LMS are loaded as starting points. Pick a scale, then generate.</p>
+      <textarea id="idea">${R(F.idea)}</textarea>
+      <div class="row">${n}</div>
+      <p class="field-label">Scale</p>
+      <div class="choices">
+        <button class="choice" type="button" data-act="scale" data-scale="mvp" aria-pressed="${F.scale===`mvp`}">MVP</button>
+        <button class="choice" type="button" data-act="scale" data-scale="enterprise" aria-pressed="${F.scale===`enterprise`}">Enterprise</button>
+      </div>
+      ${t?`<p class="hint" id="shape-hint">${R(t)}</p>`:`<p class="hint" id="shape-hint"></p>`}
+      ${F.archError?`<p class="error">${R(F.archError)}</p>`:``}
+      <div class="row"><button class="btn primary" type="button" data-act="generate">Generate Blueprint</button></div>
+    </section>`;return F.blueprint?`<div class="stack">${r}
+    <div class="row">
+      <button class="btn secondary" type="button" data-act="save-arch">${F.archSaved===F.archTick?`${I.check} Saved`:`Save to workspace`}</button>
+      <button class="btn secondary" type="button" data-act="dl-arch">${I.download} Download this blueprint (.txt)</button>
+    </div>
+    ${K(F.blueprint)}
+  </div>`:`<div class="grid-2">${r}<section class="card">
+      <h2>What a blueprint includes</h2>
+      <ul class="tiles" style="margin-top:0.75rem">
+        <li class="tile"><p><strong>Tech stack</strong></p><p>Clients, API, data, and the reason for each pick at this scale.</p></li>
+        <li class="tile"><p><strong>System flow</strong></p><p>Stages as cards, with arrows between them.</p></li>
+        <li class="tile"><p><strong>SQL schema</strong></p><p>Core tables, keys, and indexes in PostgreSQL.</p></li>
+        <li class="tile"><p><strong>REST API</strong></p><p>Methods and paths a client can call on day one.</p></li>
+      </ul>
+    </section></div>`}function de(){let e=g.map(e=>`<button class="choice" type="button" data-act="role" data-role="${R(e)}" aria-pressed="${F.role===e}">${R(e)}</button>`).join(``),t=`<section class="card">
+    <label for="resume">Resume summary or bullets</label>
+    <p class="lead">A software-engineer sample is already in the box. Switch role and the keyword bank changes. One weak line is left in on purpose.</p>
+    <textarea id="resume" class="tall">${R(F.source)}</textarea>
+    <p class="field-label">Target role</p>
+    <div class="roles">${e}</div>
+    ${F.resumeError?`<p class="error">${R(F.resumeError)}</p>`:``}
+    <div class="row">
+      <button class="btn primary" type="button" data-act="audit">Audit & Optimize</button>
+      <button class="btn secondary" type="button" data-act="try-resume">Try example</button>
+    </div>
+  </section>`;return F.audit?`<div class="stack">${t}
+    <div class="row">
+      <button class="btn secondary" type="button" data-act="save-resume">${F.resumeSaved===F.resumeTick?`${I.check} Saved`:`Save to workspace`}</button>
+      <button class="btn secondary" type="button" data-act="dl-resume">${I.download} Download this audit (.txt)</button>
+    </div>
+    ${q(F.audit)}
+  </div>`:`${t}<section class="card"><h2>What the audit returns</h2>
+      <ul class="tiles" style="margin-top:0.75rem">
+        <li class="tile"><p><strong>Score out of 100</strong></p><p>Keywords, numbers, verbs, and length, shown as a bar and a breakdown.</p></li>
+        <li class="tile"><p><strong>Missing keywords</strong></p><p>Role-specific terms that never appear. Add them only if they are true.</p></li>
+        <li class="tile"><p><strong>STAR rewrites</strong></p><p>Each weak bullet restated as situation, task, action, and result, with copy.</p></li>
+      </ul></section>`}function fe(){if(!F.started)return`<section class="card">
+      <h2>Choose a domain</h2>
+      <p class="lead">Four questions each. Answers are scored in the browser against the concepts a strong reply usually names.</p>
+      <div class="roles" style="margin-top:1rem">${p.map(e=>`<button class="choice" type="button" data-act="domain" data-domain="${e.id}" aria-pressed="${F.domainId===e.id}"><span><strong>${R(e.label)}</strong><span class="lead" style="display:block">${R(e.blurb)}</span></span></button>`).join(``)}</div>
+      <div class="row">
+        <button class="btn primary" type="button" data-act="start">Start Interview</button>
+        <button class="btn secondary" type="button" data-act="sample-interview">Score a sample answer</button>
+      </div>
+    </section>`;let e=m(F.domainId);if(F.done){let t=Object.values(F.results),n=t.length?Math.round(t.reduce((e,t)=>e+t.grade.score,0)/t.length*10)/10:0,r=e.questions.map((e,t)=>{let n=F.results[t];return`<li class="q-row"><span>${R(e.prompt)}</span><span>${n?`${n.grade.score}/10`:`Skipped`}</span></li>`}).join(``);return`<section class="card">
+      <p class="kicker">${R(e.label)}</p>
+      <h2>Session complete</h2>
+      <p class="score" style="margin-top:0.75rem">${n}</p>
+      <p class="lead">Average of ${t.length} scored ${t.length===1?`answer`:`answers`} out of 10.</p>
+      <ul class="scores" style="margin-top:1rem">${r}</ul>
+      <div class="row"><button class="btn secondary" type="button" data-act="new-interview">New interview</button></div>
+    </section>`}let t=e.questions[F.qIndex];if(!t)return``;let n=F.results[F.qIndex],r=n?n.grade.covered.length?n.grade.covered.map(e=>`<li class="chip on">${R(e)}</li>`).join(``):`<li class="subtle">Nothing matched yet.</li>`:``,i=n?n.grade.missed.length?n.grade.missed.map(e=>`<li class="chip off">${R(e)}</li>`).join(``):`<li class="subtle">None.</li>`:``,a=n?`<section class="panel motion-rise">
+        <p class="kicker">Score</p>
+        <p class="score">${n.grade.score}<span> / 10</span></p>
+        <p class="lead" style="margin-top:0.75rem">${R(n.grade.feedback)}</p>
+        <div class="split">
+          <div><p class="kicker">Covered</p><ul class="chips">${r}</ul></div>
+          <div><p class="kicker">Missing</p><ul class="chips">${i}</ul></div>
+        </div>
+        <div class="compare">
+          <div class="yours"><p class="kicker">Your answer</p><p class="pre">${R(n.answer)}</p></div>
+          <div class="model"><p class="kicker">Model answer</p><p class="pre">${R(t.model)}</p></div>
+        </div>
+      </section>`:``,o=F.qIndex<e.questions.length-1?`<button class="btn ghost" type="button" data-act="next">Next question</button>`:`<button class="btn ghost" type="button" data-act="finish">Finish</button>`;return`<div class="stack"><section class="card">
+      <div class="panel-head">
+        <p class="kicker">${R(e.label)} · ${F.qIndex+1} / ${e.questions.length}</p>
+        <button class="btn ghost" type="button" data-act="end">End session</button>
+      </div>
+      <h2>${R(t.prompt)}</h2>
+      <label for="answer">Your answer</label>
+      <textarea id="answer" class="tall" placeholder="Talk through the approach, the cost, and one edge case.">${R(F.draft)}</textarea>
+      <div class="row">
+        <button class="btn primary" type="button" data-act="submit">${n?`Rescore`:`Submit answer`}</button>
+        <button class="btn secondary" type="button" data-act="insert-sample">Insert sample answer</button>
+        ${o}
+        ${F.qIndex>0?`<button class="btn ghost" type="button" data-act="prev">Previous</button>`:``}
+      </div>
+    </section>${a}</div>`}function pe(){if(!F.hydrated)return`<section class="card"><p class="lead">Loading saved work…</p></section>`;if(F.history.length===0)return`<section class="card"><h2>Nothing saved yet</h2>
+      <p class="summary">Generate a blueprint or run a resume audit, then save it. Clearing the workspace stays cleared on this browser.</p>
+      <div class="row">
+        <button class="btn primary" type="button" data-act="goto" data-module="architecture">Open architecture</button>
+        <button class="btn secondary" type="button" data-act="goto" data-module="resume">Open resume audit</button>
+      </div></section>`;let e=F.history.map(e=>`<li class="hist ${e.id===F.selectedId?`on`:``}">
+        <button class="item-btn" type="button" data-act="select" data-id="${R(e.id)}">
+          <span class="kicker">${e.kind===`architecture`?`Architecture`:`Resume`} · ${R(W(e.createdAt))}</span>
+          <strong>${R(G(e))}</strong>
+        </button>
+        <div class="hist-actions"><button class="btn ghost" type="button" data-act="delete" data-id="${R(e.id)}" aria-label="Delete ${R(G(e))}">${I.trash} Delete</button></div>
+      </li>`).join(``),t=F.confirmClear?`<div class="row"><button class="btn danger" type="button" data-act="confirm-clear">Confirm clear</button><button class="btn ghost" type="button" data-act="cancel-clear">Cancel</button></div>`:`<button class="btn ghost" type="button" data-act="ask-clear">Clear all</button>`,n=F.history.find(e=>e.id===F.selectedId)??null;return`<div class="workspace">
+    <section class="card">
+      <div class="panel-head"><h2>History</h2>${t}</div>
+      <ul class="history">${e}</ul>
+    </section>
+    ${n?`<div class="stack"><div class="row"><button class="btn secondary" type="button" data-act="dl-item">${I.download} Download this item (.txt)</button></div>${n.kind===`architecture`?K(n.blueprint):q(n.audit)}</div>`:``}
+  </div>`}function me(){return F.module===`architecture`?ue():F.module===`resume`?de():F.module===`interview`?fe():pe()}function he(){let e=L.map(e=>{let t=e.id===`workspace`&&F.hydrated?`<span class="count">${F.history.length}</span>`:``;return`<button class="nav-btn ${F.module===e.id?`active`:``}" type="button" data-act="goto" data-module="${e.id}" ${F.module===e.id?`aria-current="page"`:``}>${e.icon}<span class="label">${e.label}</span>${t}</button>`}).join(``);return`<div class="app">
+    ${F.menuOpen?`<button class="backdrop" type="button" data-act="menu-close" aria-label="Close menu"></button>`:``}
+    <aside class="sidebar motion-drawer ${F.menuOpen?`open`:``}" ${F.menuOpen,``}>
+      <div class="brand">
+        <div class="brand-lockup">
+          <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f4f4f5"/><path d="M9 8.5h8.2a5.2 5.2 0 0 1 0 10.4H13.2V23.5" fill="none" stroke="#09090b" stroke-width="2"/></svg>
+          <div><p class="brand-name">DevForge AI</p><p class="brand-sub">Architecture & Career Studio</p></div>
+        </div>
+        <button class="icon-btn menu-only" type="button" data-act="menu-close" aria-label="Close menu">${I.close}</button>
+      </div>
+      <nav class="nav" aria-label="Modules">${e}</nav>
+      <p class="foot">Runs locally. Nothing is uploaded.</p>
+    </aside>
+    <div class="main-col">
+      <header class="topbar">
+        <button class="icon-btn menu-only" type="button" data-act="menu-open" aria-label="Open menu">${I.menu}</button>
+        <div class="titles">
+          <h1>${R(ce[F.module])}</h1>
+          <p class="credit">Built by Hassan Shahzada • Powered by Grok</p>
+        </div>
+        <button class="btn secondary full" type="button" data-act="download-report">${I.download} Download Report (.txt)</button>
+      </header>
+      <main id="studio-main" class="content"><div class="wrap">${me()}</div></main>
+    </div>
+  </div>`}function J(e=`keep`){let t=document.getElementById(`studio-main`),n=e===`top`?0:t?.scrollTop??0,r=document.getElementById(`app`);if(!r)return;r.innerHTML=he();let i=document.getElementById(`studio-main`);i&&(i.scrollTop=n)}function Y(e){let t=e.innerHTML;e.innerHTML=`${I.check} Copied`,window.setTimeout(()=>{e.innerHTML=t},1600)}function X(e=F.idea,t=F.scale){F.idea=e,F.scale=t,e.trim().length<3?(F.archError=`Describe the product in a few words.`,F.blueprint=null,J()):(F.archError=``,F.blueprint=i(e,t),F.archTick+=1,F.archSaved=0,J())}function Z(e=F.role,t=F.source){F.role=e,F.source=t,t.trim().length<20?(F.resumeError=`Paste a summary or a few bullet points first.`,F.audit=null,J()):(F.resumeError=``,F.audit=D(t,e),F.resumeTick+=1,F.resumeSaved=0,J())}function Q(e,t){F.domainId=e,F.started=!0,F.done=!1,F.qIndex=0;let n=m(e);if(t){let e=n.questions[0];if(!e)return;let t=h(e,e.sample);F.draft=e.sample,F.results={0:{answer:e.sample,grade:t}},H(n.label)}else F.draft=``,F.results={},F.interview=null;J(`top`)}function ge(e){let t={id:P(),kind:`architecture`,createdAt:new Date().toISOString(),blueprint:e};F.history=[t,...F.history].slice(0,40),N(F.history),F.selectedId=t.id}function $(){if(!F.audit)return;let e={id:P(),kind:`resume`,createdAt:new Date().toISOString(),role:F.role,source:F.source,audit:F.audit};F.history=[e,...F.history].slice(0,40),N(F.history),F.selectedId=e.id}function _e(e){let t=e.target?.closest(`[data-act]`);if(!t)return;V();let n=t.dataset.act;if(n===`menu-open`)F.menuOpen=!0,J();else if(n===`menu-close`)F.menuOpen=!1,J();else if(n===`goto`)F.module=t.dataset.module||`architecture`,F.menuOpen=!1,J(`top`);else if(n===`chip`)X(t.dataset.chip||``,F.scale);else if(n===`scale`)F.scale=t.dataset.scale===`enterprise`?`enterprise`:`mvp`,J();else if(n===`generate`)X();else if(n===`save-arch`&&F.blueprint)ge(F.blueprint),F.archSaved=F.archTick,J();else if(n===`dl-arch`&&F.blueprint)z(`devforge-blueprint.txt`,j(F.blueprint));else if(n===`copy-sql`)B([...t.closest(`.panel`)?.querySelectorAll(`pre.sql`)??[]].map(e=>e.textContent??``).join(`
+
+`)).then(e=>{e&&Y(t)});else if(n===`role`){let e=t.dataset.role,n=Object.values(y);F.role=e,n.includes(F.source)&&(F.source=y[e],F.audit=null),J()}else if(n===`audit`)Z();else if(n===`try-resume`)Z(F.role,y[F.role]);else if(n===`save-resume`)$(),F.resumeSaved=F.resumeTick,J();else if(n===`dl-resume`&&F.audit)z(`devforge-resume-audit.txt`,O(F.role,F.source,F.audit));else if(n===`copy-all`&&F.audit)B(F.audit.bullets.map(e=>`- ${e.rewrite}`).join(`
+`)).then(e=>{e&&Y(t)});else if(n===`copy-bullet`&&F.audit){let e=F.audit.bullets[Number(t.dataset.i)];if(!e)return;B(e.rewrite).then(e=>{e&&Y(t)})}else if(n===`domain`)F.domainId=t.dataset.domain||`dsa`,J();else if(n===`start`)Q(F.domainId,!1);else if(n===`sample-interview`)Q(F.domainId,!0);else if(n===`submit`){let e=m(F.domainId),t=e.questions[F.qIndex];if(!t)return;let n=h(t,F.draft);F.results={...F.results,[F.qIndex]:{answer:F.draft,grade:n}},H(e.label),J()}else if(n===`insert-sample`){let e=m(F.domainId).questions[F.qIndex];if(!e)return;F.draft=e.sample,J()}else if(n===`next`)F.qIndex+=1,F.draft=F.results[F.qIndex]?.answer??``,J();else if(n===`prev`)F.qIndex=Math.max(0,F.qIndex-1),F.draft=F.results[F.qIndex]?.answer??``,J();else if(n===`finish`)F.done=!0,J();else if(n===`end`||n===`new-interview`)F.started=!1,F.done=!1,n===`new-interview`&&(F.results={},F.draft=``),J(`top`);else if(n===`download-report`)z(`devforge-report.txt`,A({architecture:F.blueprint,resume:F.audit?{role:F.role,source:F.source,audit:F.audit}:null,history:F.history,interview:F.interview}));else if(n===`select`)F.selectedId=t.dataset.id||null,J();else if(n===`delete`){let e=t.dataset.id;F.history=F.history.filter(t=>t.id!==e),N(F.history),F.selectedId===e&&(F.selectedId=F.history[0]?.id??null),J()}else if(n===`ask-clear`)F.confirmClear=!0,J();else if(n===`cancel-clear`)F.confirmClear=!1,J();else if(n===`confirm-clear`)F.history=[],F.selectedId=null,F.confirmClear=!1,N([]),J();else if(n===`dl-item`){let e=F.history.find(e=>e.id===F.selectedId);if(!e)return;e.kind===`architecture`?z(`devforge-blueprint.txt`,j(e.blueprint)):z(`devforge-resume-audit.txt`,O(e.role,e.source,e.audit))}}function ve(){F.history=se(),F.hydrated=!0,F.selectedId=F.history[0]?.id??null;let e=document.getElementById(`app`);e?.addEventListener(`click`,_e),e?.addEventListener(`input`,e=>{let t=e.target;if(t.id===`idea`){F.idea=t.value;let e=document.getElementById(`shape-hint`);if(!e)return;if(F.idea.trim().length<3){e.textContent=``;return}let n=i(F.idea,F.scale);e.textContent=`Shape: ${n.domain} · ${n.style} · ${n.tables.length} tables · ${n.endpoints.length} endpoints.`}t.id===`resume`&&(F.source=t.value),t.id===`answer`&&(F.draft=t.value)}),window.addEventListener(`keydown`,e=>{e.key===`Escape`&&F.menuOpen&&(F.menuOpen=!1,J())}),J(`top`)}ve()})();
+</script>
+</body>
+</html>
